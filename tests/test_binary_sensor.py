@@ -30,7 +30,7 @@ from custom_components.rainpoint.hub_entities import (
     RainPointHubConnectivityBinarySensor,
     RainPointPushConnectedBinarySensor,
 )
-from tests.helpers import make_coordinator_data, make_sensor_entry
+from tests.helpers import decode_hic801w_as_stored, make_coordinator_data, make_sensor_entry
 from tests.payload_samples import (
     RAIN_DETECTOR_DRY_PAYLOAD,
     RAIN_DETECTOR_WET_PAYLOAD,
@@ -257,7 +257,7 @@ class TestHicStationWateringEntities:
             addr=3,
             model=models.HIC801W,
             sub_name="Irrigation Controller",
-            data=decode_hic801w(raw_payload),
+            data=decode_hic801w_as_stored(raw_payload),
         )
         coordinator = MagicMock()
         coordinator.data = make_coordinator_data(sensors={sensor_key: entry})
@@ -286,7 +286,7 @@ class TestHicStationWateringEntities:
         assert all(e.is_on is False for e in stations)
 
     def test_rejected_frame_all_eight_read_none_but_stay_available(self):
-        """A b3-mutated frame decodes to the error envelope: every
+        """A b3-mutated frame is stored as the decode-error marker: every
         station reads no state, and available stays True because the device
         is reachable and it is the payload that did not parse."""
         mutated = SAMPLE_HIC801W_STATION3_PAYLOAD.replace("F703FF0300F9", "F703FF0301F9")

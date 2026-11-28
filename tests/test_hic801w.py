@@ -174,8 +174,8 @@ class TestHic801wRealTimeline:
 
     @pytest.mark.asyncio
     async def test_rejected_frame_yields_no_state_but_stays_available(self):
-        """On a live object: a b3-mutated frame decodes to the
-        error envelope, the same entity object reads no state, and it stays
+        """On a live object: a b3-mutated frame is stored as the
+        decode-error marker, the same entity object reads no state, and it stays
         available because the device is reachable and still polling -- it is
         the payload that did not parse."""
         coordinator, client, entity, _mock_notify = await _build_hic801w_timeline()

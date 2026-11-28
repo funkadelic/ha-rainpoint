@@ -1563,9 +1563,8 @@ class RainPointNotReportingSensor(RainPointSensorBase):
 class RainPointCatalogReadingsSensor(RainPointSensorBase):
     """What the catalog says this model reports, beside what the frame carries.
 
-    The state counts declared readings, never decoded ones: a rejected frame
-    returns every key with a None value, so counting keys rose when a decode
-    failed. No count is claimed for `decoded_keys`.
+    The state counts declared readings, never decoded ones, so a rejected
+    frame cannot change it. No count is claimed for `decoded_keys`.
     """
 
     _attr_entity_category = EntityCategory.DIAGNOSTIC
@@ -1914,10 +1913,9 @@ class RainPointHic801wSensorBase(RainPointSensorBase):
     aggregate record rather than a per-zone one, so the one guarded read
     every subclass needs is a `_hic_data` property returning the decoded
     dict, so each subclass's value property is a single `.get`. On a failed
-    decode that dict is the decoder's error envelope, whose every field is
-    None rather than absent; `{}` is returned only when the sensor key has
-    no reading at all. Both cases give a subclass's `.get` back None, which
-    is why callers need not tell them apart.
+    decode that dict is the coordinator's decode-error marker, and `{}` is
+    returned when the sensor key has no reading at all. Both give a
+    subclass's `.get` back None, so callers need not tell them apart.
     """
 
     @property

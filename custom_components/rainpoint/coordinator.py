@@ -98,6 +98,16 @@ def _absent_status() -> _AbsentStatus:
 # never become eligible for a generic valve entity.
 SILENT_DATA_TYPE = "silent"
 
+# The coordinator data["type"] value for a payload the decoder rejected. Also
+# distinct from "unknown", so a rejected frame never reaches the generic paths.
+DECODE_ERROR_DATA_TYPE = "decode_error"
+
+
+def decode_error_marker(ex: ValueError) -> dict:
+    """Return what the coordinator stores for a payload the decoder rejected."""
+    return {"type": DECODE_ERROR_DATA_TYPE, "error": str(ex)}
+
+
 # Consecutive arrived-but-omitted polls required before a status-less addr is
 # surfaced as silent (~6 minutes at the 120s DEFAULT_SCAN_INTERVAL). Absorbs a
 # single-poll transient omission without hiding a genuinely silent device.
@@ -752,7 +762,7 @@ def _state_signature(decoded: dict | None, raw_value: str) -> str:
 
     Falls back to the payload when nothing decoded.
     """
-    if not isinstance(decoded, dict) or decoded.get("type") == "unknown":
+    if not isinstance(decoded, dict) or decoded.get("type") in ("unknown", DECODE_ERROR_DATA_TYPE):
         return raw_value
     # Values are repr'd before sorting, so an unorderable one cannot raise here.
     return repr(sorted((key, repr(value)) for key, value in decoded.items() if key not in _VOLATILE_STATE_KEYS))
@@ -1704,10 +1714,17 @@ class RainPointCoordinator(DataUpdateCoordinator):
                     raw_value,
                 )
                 model_code = sub.get("modelCode")
-                decoded = _decode_subdevice_payload(model, raw_value, model_code)
-                if decoded.get("type") == "unknown":
-                    RainPointCoordinator._notify_unknown_model(self, model, mid, addr, raw_value, model_code)
-                _LOGGER.debug(debug_with_version("Decoded data for mid=%s addr=%s: %s"), mid, addr, decoded)
+                try:
+                    decoded = _decode_subdevice_payload(model, raw_value, model_code)
+                except ValueError as ex:
+                    # The payload arrived but did not parse: the device is reachable, so its
+                    # entities stay available and read unknown rather than going unavailable.
+                    _LOGGER.warning("Failed to decode payload for %s addr=%s: %s", model, addr, ex)
+                    decoded = decode_error_marker(ex)
+                else:
+                    if decoded.get("type") == "unknown":
+                        RainPointCoordinator._notify_unknown_model(self, model, mid, addr, raw_value, model_code)
+                    _LOGGER.debug(debug_with_version("Decoded data for mid=%s addr=%s: %s"), mid, addr, decoded)
             except Exception as ex:
                 _LOGGER.warning(
                     "Failed to decode payload for %s addr=%s: %s",

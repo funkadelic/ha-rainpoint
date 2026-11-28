@@ -12,7 +12,6 @@ from aiorainpoint import (
     SINGLE_OUTLET_GALLONS_PER_COUNT,
     RainPointApiError,
     decode_generic,
-    decode_hic801w,
     decode_htv213frf_valve,
     models,
 )
@@ -27,7 +26,7 @@ from custom_components.rainpoint.const import (
     DOMAIN,
     GENERIC_UNIQUE_ID_MARKER,
 )
-from custom_components.rainpoint.coordinator import SILENT_DATA_TYPE, RainPointCoordinator
+from custom_components.rainpoint.coordinator import DECODE_ERROR_DATA_TYPE, SILENT_DATA_TYPE, RainPointCoordinator
 from custom_components.rainpoint.entity import late_adders, register_late_adder
 from custom_components.rainpoint.sensor import (
     DisplayHubReadingSensor,
@@ -100,6 +99,7 @@ from custom_components.rainpoint.sensor import (
     async_setup_entry,
 )
 from tests.helpers import (
+    decode_hic801w_as_stored,
     make_coordinator_data,
     make_hub_info,
     make_sensor_entry,
@@ -2751,7 +2751,7 @@ class TestHicRunTimingSensors:
     def _entities(raw_payload):
         """Decode one raw HIC801W frame and build both run-timing sensors for it."""
         sensor_key = "100_200_3"
-        decoded = decode_hic801w(raw_payload)
+        decoded = decode_hic801w_as_stored(raw_payload)
         entry = make_sensor_entry(
             hid=100,
             mid=200,
@@ -2799,11 +2799,11 @@ class TestHicRunTimingSensors:
     def test_rejected_frame_reads_no_state_on_both_sensors_but_stays_available(self):
         """A failed shape check (STA_WATER_ZONES b3 mutated non-zero)
         yields no state on either sensor, and both stay available because the
-        error envelope keeps type == "irrigation_controller"."""
+        coordinator stores the decode-error marker rather than None."""
         mutated = SAMPLE_HIC801W_STATION3_PAYLOAD.replace("F703FF0300F9", "F703FF0301F9")
         assert mutated != SAMPLE_HIC801W_STATION3_PAYLOAD
         decoded, duration, ends_at = self._entities(mutated)
-        assert decoded["decoder"] == "hic801w_error"
+        assert decoded["type"] == DECODE_ERROR_DATA_TYPE
         assert duration.native_value is None
         assert ends_at.native_value is None
         assert duration.available is True
@@ -2885,7 +2885,7 @@ class TestHicProgramStationSensors:
     def _entities(raw_payload):
         """Decode one raw HIC801W frame and build both program-list sensors for it."""
         sensor_key = "100_200_3"
-        decoded = decode_hic801w(raw_payload)
+        decoded = decode_hic801w_as_stored(raw_payload)
         entry = make_sensor_entry(
             hid=100,
             mid=200,
@@ -2937,7 +2937,7 @@ class TestHicProgramStationSensors:
         mutated = SAMPLE_HIC801W_STATION3_PAYLOAD.replace("F703FF0300F9", "F703FF0301F9")
         assert mutated != SAMPLE_HIC801W_STATION3_PAYLOAD
         decoded, stations, completed = self._entities(mutated)
-        assert decoded["decoder"] == "hic801w_error"
+        assert decoded["type"] == DECODE_ERROR_DATA_TYPE
         assert stations.native_value is None
         assert completed.native_value is None
 
@@ -3896,9 +3896,7 @@ class TestCatalogReadingsSensor:
         """The defect this design replaced: counting keys reported more on a
         failed frame than a good one."""
         good = self._sensor(data={"type": "hic801w", "current_station": 3, "rssi_dbm": -45})
-        rejected = self._sensor(
-            data={"type": "hic801w", "current_station": None, "rssi_dbm": None, "error": "bad frame", "decoder": "x"}
-        )
+        rejected = self._sensor(data={"type": DECODE_ERROR_DATA_TYPE, "error": "bad frame"})
 
         assert good.native_value == rejected.native_value
 

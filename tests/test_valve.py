@@ -29,6 +29,7 @@ from custom_components.rainpoint.valve import (
     _duration_number_value,
 )
 from tests.helpers import (
+    decode_hic801w_as_stored,
     htv210b_hub_devices,
     htv210b_silent_status,
     htv210b_status,
@@ -1130,7 +1131,7 @@ class TestApplyResponseStateBranches:
         valve = _make_valve(model=models.HTV0540FRF)
         valve.coordinator.async_set_updated_data = MagicMock()
 
-        spy = MagicMock(return_value=None)
+        spy = MagicMock(side_effect=ValueError("bad frame"))
         _patch_decoder(monkeypatch, models.HTV0540FRF, spy)
 
         valve._apply_response_state("whatever-payload")
@@ -1166,12 +1167,12 @@ class TestApplyResponseStateBranches:
 
         valve.coordinator.async_set_updated_data.assert_not_called()
 
-    def test_apply_response_state_decoder_returns_empty(self, monkeypatch):
-        """A falsy decode short-circuits before async_set_updated_data."""
+    def test_apply_response_state_decoder_rejects(self, monkeypatch):
+        """A response the decoder rejects short-circuits before async_set_updated_data."""
         valve = _make_valve(model=models.HTV245FRF)
         valve.coordinator.async_set_updated_data = MagicMock()
 
-        _patch_decoder(monkeypatch, models.HTV245FRF, lambda raw: None)
+        _patch_decoder(monkeypatch, models.HTV245FRF, MagicMock(side_effect=ValueError("bad frame")))
         valve._apply_response_state("anything")
 
         valve.coordinator.async_set_updated_data.assert_not_called()
@@ -1822,13 +1823,13 @@ class TestDpApplyResponseStateBranches:
 
         valve.coordinator.async_set_updated_data.assert_not_called()
 
-    def test_apply_response_state_decoder_returns_none_skips(self, monkeypatch):
+    def test_apply_response_state_decoder_rejects_skips(self, monkeypatch):
         """A malformed blob the decoder rejects short-circuits before the merge."""
         from custom_components.rainpoint import valve as valve_mod
 
         valve = _make_dp_valve()
         valve.coordinator.async_set_updated_data = MagicMock()
-        monkeypatch.setattr(valve_mod, "decode_htv210b_dp_state", lambda raw: None)
+        monkeypatch.setattr(valve_mod, "decode_htv210b_dp_state", MagicMock(side_effect=ValueError("bad blob")))
 
         valve._apply_response_state("garbage")
 
@@ -2112,7 +2113,7 @@ class TestHicStationValveBuilder:
             addr=3,
             model=model,
             sub_name="Irrigation Controller",
-            data=decode_hic801w(payload) if data is _UNSET else data,
+            data=decode_hic801w_as_stored(payload) if data is _UNSET else data,
         )
         entry["device_name"] = "dev1"
         entry["product_key"] = "pk1"
@@ -2171,7 +2172,7 @@ def _make_station_valve(payload=SAMPLE_HIC801W_IDLE_PAYLOAD, data=_UNSET, statio
         addr=3,
         model=models.HIC801W,
         sub_name="Irrigation Controller",
-        data=decode_hic801w(payload) if data is _UNSET else data,
+        data=decode_hic801w_as_stored(payload) if data is _UNSET else data,
     )
     sensor_info["device_name"] = "dev1"
     sensor_info["product_key"] = "pk1"
@@ -2196,7 +2197,7 @@ class TestHicStationValveState:
         assert all(v.is_closed is True for v in valves)
 
     def test_a_rejected_frame_reads_no_state_but_stays_available(self):
-        """A b3-mutated frame decodes to the error envelope. Every station
+        """A b3-mutated frame is stored as the decode-error marker. Every station
         reads unknown rather than a confident closed, and availability stays
         True because the controller is reachable and it is the payload that
         did not parse."""
@@ -2559,9 +2560,8 @@ class TestHicStationValveResponseHandling:
         valve.coordinator.async_set_updated_data.assert_not_called()
 
     def test_a_frame_that_did_not_parse_writes_nothing(self):
-        """The decoder answers a fully populated error envelope rather than
-        None, so writing it would blank all eight stations on a command that
-        may well have worked."""
+        """A response the decoder rejects is dropped, since writing it would
+        blank all eight stations on a command that may well have worked."""
         valve = _make_station_valve()
         valve.coordinator.async_set_updated_data = MagicMock()
         valve._apply_response_state("11#not-an-hic-frame")

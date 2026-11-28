@@ -13,14 +13,23 @@ rather than on a mocked call.
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
-from aiorainpoint import RainPointClient, models
+from aiorainpoint import RainPointClient, decode_hic801w, models
 from homeassistant.helpers import device_registry as dr
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.rainpoint.const import DOMAIN, HUB_IDENTIFIER_PREFIX
+from custom_components.rainpoint.coordinator import decode_error_marker
 from tests.payload_samples import SAMPLE_HTV210B_TLV_PAYLOAD
 
 _SENTINEL = object()
+
+
+def decode_hic801w_as_stored(raw: str) -> dict:
+    """Decode an HIC801W frame the way the coordinator stores it: a rejected frame becomes the decode-error marker."""
+    try:
+        return decode_hic801w(raw)
+    except ValueError as ex:
+        return decode_error_marker(ex)
 
 
 def make_sensor_entry(
