@@ -2,6 +2,48 @@
 
 All notable changes to the RainPoint Cloud integration will be documented in this file.
 
+## [1.27.3](https://github.com/funkadelic/ha-rainpoint/compare/v1.27.2...v1.27.3) (2026-11-30)
+
+### What's new
+
+**HTP115FRF validated on hardware**
+
+An owner confirmed that opening the HTP115FRF indoor plant watering timer from Home Assistant starts a watering run, so the model is now marked as validated.
+
+**Sensors stay available when an update can't be read**
+
+If a device sends an update the integration can't read, its sensors now stay available and show unknown until the next good update. The integration logs a warning naming the model.
+
+### What's new in aiorainpoint 0.3.5 and 0.4.0
+
+**Fewer repeated logins**
+
+When the RainPoint cloud keeps rejecting the integration's session, the integration now uses exponential backoff between logins instead of logging in again on every update.
+
+### Thanks
+
+Thanks to **@Bigamusj** for testing the HTP115FRF and confirming that it opens from Home Assistant.
+
+As always, if your device is missing support, please [submit a ticket](https://github.com/funkadelic/ha-rainpoint/issues/new?template=new_device.yml) so that it can be added.
+
+
+### Fixed
+
+* **deps:** bump aiorainpoint to 0.4.0 ([#354](https://github.com/funkadelic/ha-rainpoint/issues/354)) ([dc87749](https://github.com/funkadelic/ha-rainpoint/commit/dc877494b6559d2a57fdbd1ef1f72ad6db5e122f))
+
+
+### Changed
+
+* treat a missing hub pairing as hub-paired ([#357](https://github.com/funkadelic/ha-rainpoint/issues/357)) ([141b567](https://github.com/funkadelic/ha-rainpoint/commit/141b567bbdbd06a880c22bd99d4c933b49e46f1a))
+
+
+### Other Changes
+
+* bump the actions group with 3 updates ([#353](https://github.com/funkadelic/ha-rainpoint/issues/353)) ([98e41ea](https://github.com/funkadelic/ha-rainpoint/commit/98e41ea8163e8efd9d90ba8069607aedc4fe97d8))
+* close issues left waiting on more information ([#355](https://github.com/funkadelic/ha-rainpoint/issues/355)) ([44d7b13](https://github.com/funkadelic/ha-rainpoint/commit/44d7b13048335355919698a0b941f8b375d8a07f))
+* lint prose with vale in pre-commit ([#356](https://github.com/funkadelic/ha-rainpoint/issues/356)) ([94c385d](https://github.com/funkadelic/ha-rainpoint/commit/94c385db2db8644aff62a0a305ed84f68dc011df))
+* mark the HTP115FRF as validated on hardware ([#350](https://github.com/funkadelic/ha-rainpoint/issues/350)) ([75e734c](https://github.com/funkadelic/ha-rainpoint/commit/75e734c8cdb35af1ec97c397a0fabc034db68403))
+
 ## [1.27.2](https://github.com/funkadelic/ha-rainpoint/compare/v1.27.1...v1.27.2) (2026-11-16)
 
 ### What's new
