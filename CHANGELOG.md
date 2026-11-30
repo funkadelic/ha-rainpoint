@@ -4,6 +4,28 @@ All notable changes to the RainPoint Cloud integration will be documented in thi
 
 ## [1.27.3](https://github.com/funkadelic/ha-rainpoint/compare/v1.27.2...v1.27.3) (2026-11-30)
 
+### What's new
+
+**HTP115FRF validated on hardware**
+
+An owner confirmed that opening the HTP115FRF indoor plant watering timer from Home Assistant starts a watering run, so the model is now marked as validated.
+
+**Sensors stay available when an update can't be read**
+
+If a device sends an update the integration can't read, its sensors now stay available and show unknown until the next good update. The integration logs a warning naming the model.
+
+### What's new in aiorainpoint 0.3.5 and 0.4.0
+
+**Fewer repeated logins**
+
+When the RainPoint cloud keeps rejecting the integration's session, the integration now uses exponential backoff between logins instead of logging in again on every update.
+
+### Thanks
+
+Thanks to **@Bigamusj** for testing the HTP115FRF and confirming that it opens from Home Assistant.
+
+As always, if your device is missing support, please [submit a ticket](https://github.com/funkadelic/ha-rainpoint/issues/new?template=new_device.yml) so that it can be added.
+
 
 ### Fixed
 
