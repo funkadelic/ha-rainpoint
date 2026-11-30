@@ -214,7 +214,7 @@ def _make_htv_valve_diagnostic_entities(coordinator, key, info, base_slug):
     water-usage entity and one run-duration entity per zone the frame actually
     reports. The decoder leaves rssi_dbm absent when the frame lacks it, so the
     entity reads unknown rather than a false value. The battery status word
-    reads as a low/normal condition on every capture from this family rather
+    decodes as a low/normal condition on every capture from this family rather
     than as a level, so it is the Battery Low binary sensor rather than a
     reading here.
 
@@ -241,7 +241,7 @@ def _make_single_outlet_timer_entities(coordinator, key, info, base_slug):
 
     The HTV113FRF, HTV145FRF, HTV157B, HTP160FRF and HTP115FRF share one decoder and one
     outlet, so they share this factory. No battery reading, for the reason the
-    HTV213 factory documents: STA_BAT reads as a low/normal condition on every
+    HTV213 factory documents: STA_BAT decodes as a low/normal condition on every
     capture from these models, and the Battery Low binary sensor is what carries
     it.
 
@@ -508,7 +508,7 @@ class _LateSensorEntityAdder:
     polls, so its diagnostic entity could never be built inside a running
     session. Registering this as a coordinator listener closes that gap.
 
-    Two add-once sets rather than one, and that split is load bearing. A device
+    Two add-once sets rather than one, and that split matters. A device
     that was reporting when the platform was set up and later goes quiet must
     still gain its Not Reporting entity, and a device that was silent and later
     starts reporting must still gain its real model entities. Neither may be
@@ -1072,7 +1072,7 @@ class RainPointFlowTotalTodaySensor(RainPointSensorBase):
     """Water the meter has passed since midnight.
 
     TOTAL_INCREASING rather than TOTAL, so the drop back to zero at midnight is
-    read as the meter reset it is instead of as negative consumption.
+    decoded as the meter reset it is instead of as negative consumption.
     """
 
     _attr_device_class = SensorDeviceClass.WATER

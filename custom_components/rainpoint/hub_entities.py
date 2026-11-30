@@ -279,7 +279,7 @@ class RainPointHubConnectivityBinarySensor(CoordinatorEntity[RainPointCoordinato
 
         A class-level _attr_icon would override the CONNECTIVITY device
         class's own on/off pair, leaving a connected hub showing a
-        cloud-offline glyph, which reads as a false alarm on the one entity
+        cloud-offline glyph, which looks like a false alarm on the one entity
         whose whole job is an at-a-glance health check. Unknown shares the
         offline glyph deliberately: is_on is None only when the cloud has not
         said either way, and claiming a healthy cloud there would overstate
@@ -623,9 +623,9 @@ class RainPointHubBroadcastSwitch(CoordinatorEntity[RainPointCoordinator], Switc
         super()._handle_coordinator_update()
 
     async def _async_set_broadcast(self, enabled: bool) -> None:
-        """Splice, write, and (only on success) apply the requested flag.
+        """Splice, write, and (only on success) apply the new flag.
 
-        Ordering is load-bearing: the optimistic value is set only after the
+        Ordering matters: the optimistic value is set only after the
         client's write returns successfully, so a raised write leaves no
         optimistic state behind.
         """

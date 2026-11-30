@@ -541,7 +541,7 @@ def _hic801w_silent_status(mid=200):
 
 
 def _hic801w_status(mid=200, payload=SAMPLE_HIC801W_STATION3_PAYLOAD):
-    """A multipleDeviceStatus poll reporting the given raw HIC801W frame."""
+    """A multipleDeviceStatus poll reporting payload as its HIC801W frame."""
     return [{"mid": mid, "subDeviceStatus": [{"id": "D01", "value": payload, "time": 1785420002247}]}]
 
 

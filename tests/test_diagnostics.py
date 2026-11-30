@@ -138,7 +138,7 @@ def _make_coordinator(hubs=None, sensors=None, connectivity=None, history=None):
     """Return a coordinator stand-in holding one poll's data.
 
     `payload_history` is stubbed because MagicMock's auto-attribute would hand
-    the dump a mock that reads as a populated history.
+    the dump a mock that looks like a populated history.
     """
     coordinator = MagicMock()
     coordinator.payload_history.return_value = history if history is not None else {}
@@ -256,7 +256,7 @@ class TestUnlistedKeys:
 
         `subDevices` is deliberately outside the hub allow-list because
         `_hub_dump` walks each child through its own; that omission must not
-        read as a field nobody reviewed.
+        look like a field nobody reviewed.
         """
         hass, entry = _make_hass(coordinator=_make_coordinator())
 
@@ -713,7 +713,7 @@ class TestCoordinatorDump:
         behaves exactly as it would against a real coordinator instance."""
 
         def __init__(self, data):
-            """Store the given data with a None update interval and a successful last update."""
+            """Store data with a None update interval and a successful last update."""
             self.data = data
             self.update_interval = None
             self.last_update_success = True
@@ -822,7 +822,7 @@ class TestTheDeviceIsNamedTheWayItsOwnerNamesIt:
     """The registry names, which are the dump's only tie to what is on screen.
 
     Measured on the maintainer's hardware at 1.15.0rc2: every cloud `name` in a
-    real dump read as the model string ("HTV245FRF", "Hub"), so before this the
+    real dump held the model string ("HTV245FRF", "Hub"), so before this the
     only way to tell which device a record described was to already know the
     `{hid}_{mid}_{addr}` key.
     """

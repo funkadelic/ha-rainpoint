@@ -441,7 +441,7 @@ def _normalise_hub_mid(hub: dict) -> None:
     main/update endpoint takes an int. Nothing guarantees getDeviceByHid stays
     on one side of that, and before the push channel read the mid out of the
     payload the two sides were the same object, so the agreement cost nothing
-    to keep and nothing noticed it was load-bearing.
+    to keep and nothing noticed the code depended on it.
 
     Anything that is not a plain decimal string is left exactly as it was.
     Coercing further would invent a value; leaving it means the record simply
@@ -740,7 +740,7 @@ def _decode_subdevice_payload(model: str | None, raw_value: str, model_code: int
     """Dispatch raw_value through the model's row in aiorainpoint's MODELS table.
 
     Returns the decoded dict, or an {"type": "unknown", ...} shape if no decoder is
-    registered. Raises whatever the underlying decoder raises - callers handle the
+    registered. Raises whatever the decoder raises - callers handle the
     try/except and any side-effects (logging, persistent notifications).
     """
     spec = models.MODELS.get(model) if model is not None else None
@@ -847,7 +847,7 @@ def _last_seen_from_entry(previous: dict | None) -> str | None:
 def _valve_zone_poll_is_stale(poll_time: datetime | None, last_command_time: datetime, now: datetime) -> bool:
     """Return True when a poll should be treated as older than the last command.
 
-    Prefers the device-reported poll timestamp; when it is unavailable, falls
+    Uses the device-reported poll timestamp; when it is unavailable, falls
     back to a wall-clock guard window so a fresh command response isn't clobbered.
     """
     if poll_time is not None:
@@ -1456,7 +1456,7 @@ class RainPointCoordinator(DataUpdateCoordinator):
             # Deliberately an independent inline hold, not a reuse of
             # _merge_push_hub_connectivity or
             # _guard_hub_connectivity_order. _merge_push_hub_connectivity
-            # assigns self.data directly, while this method returns a
+            # assigns self.data directly, while the poll path returns a
             # dict that DataUpdateCoordinator then assigns; using it here
             # would write a snapshot this poll's own return value
             # immediately overwrites. _guard_hub_connectivity_order
@@ -1609,7 +1609,7 @@ class RainPointCoordinator(DataUpdateCoordinator):
             except (aiohttp.ClientError, TimeoutError) as individual_e:
                 # WARNING rather than ERROR: this is a condition the loop is
                 # written to absorb, it recovers on the next poll, and the hub
-                # is already marked absent below. ERROR reads as a fault needing
+                # is already marked absent below. ERROR signals a fault needing
                 # attention, which one unreachable poll on a flaky link is not.
                 _LOGGER.warning("Transport error getting status for mid=%s: %s", mid, _error_text(individual_e))
                 # This hub's status was not obtained this poll -- an outage, not

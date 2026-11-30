@@ -77,8 +77,8 @@ class RainPointFirmwareUpdate(UpdateEntity):
         UpdateEntity.entity_picture returns the brands.home-assistant.io image for
         the integration domain, and a picture outranks an icon in the frontend, so
         _attr_icon above does nothing while this inherits. Every other entity this
-        integration ships is an icon, and a lone logo among them reads as a
-        different kind of row rather than as a firmware reading.
+        integration ships is an icon, and a lone logo among them looks like a
+        different kind of row rather than a firmware reading.
         """
         return None
 

@@ -209,7 +209,7 @@ def _patched_issue_registry(restored: dict | None = None):
     session started, keyed by issue id and carrying the ``data`` dict Home
     Assistant would have reloaded for a persistent issue. That is what a restart
     looks like from inside the integration: no raise happened in this session,
-    and the only thing the card still knows about itself is what was serialized.
+    and the card holds only what was serialized.
     Left None, the registry starts empty, which is every other session here.
 
     Yields the (create, delete) mocks, which still record every call.
@@ -446,7 +446,7 @@ class TestOrphanedKeyEndToEnd:
         _clear_issue deletes unconditionally rather than only when the id is
         active, so a delete call is raised for a returning key whether or not a
         card was ever restored. Reading what the registry actually holds is
-        what makes the restored card load-bearing here, and it is also what
+        what makes the restored card matter here, and it is also what
         makes the second assertion below fatal to the one regression this
         surface is closest to: seeding the manager's active set from the issue
         registry at setup, which hands every restored card to the stale-set
@@ -2403,7 +2403,7 @@ class TestTheCardsGoWhenTheEntryDoes:
 
     @staticmethod
     def _registry(*issue_ids):
-        """An issue registry double holding the given ids under this domain."""
+        """An issue registry double holding issue_ids under this domain."""
         held = {(DOMAIN, issue_id): SimpleNamespace(data={}) for issue_id in issue_ids}
         held[("other_integration", "orphaned_device_entities_e1_1_2_3")] = SimpleNamespace(data={})
         return held, SimpleNamespace(issues=held)
@@ -2540,7 +2540,7 @@ class TestResolveDoomedRowsSkipsRatherThanMisreads:
 
     @staticmethod
     def _adder(domain, unique_ids):
-        """Build a fake add-once adder reporting the given domain and unique ids."""
+        """Build a fake add-once adder reporting domain and unique_ids."""
         return SimpleNamespace(domain=domain, ledger=SimpleNamespace(unique_ids_for=lambda key: list(unique_ids)))
 
     def test_an_empty_domain_string_is_still_unusable(self):

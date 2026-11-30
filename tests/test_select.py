@@ -724,12 +724,12 @@ class TestSubDeviceRecordHelper:
         assert _sub_device_record(hub_records, 1, 1) == {"addr": 1, "sid": 9}
 
     def test_no_matching_mid_returns_empty_dict(self):
-        """No hub carrying the requested mid yields {}."""
+        """No hub with a matching mid yields {}."""
         hub_records = [{"mid": 999, "subDevices": []}]
         assert _sub_device_record(hub_records, 1, 1) == {}
 
     def test_no_matching_addr_returns_empty_dict(self):
-        """A matching hub with no sub-device at the requested addr yields {}."""
+        """A matching hub with no sub-device at that addr yields {}."""
         hub_records = [{"mid": 1, "subDevices": [{"addr": 2, "sid": 9}]}]
         assert _sub_device_record(hub_records, 1, 1) == {}
 

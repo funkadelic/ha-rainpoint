@@ -567,7 +567,7 @@ class _UpdateEntity(_HABaseEntity, ABC):
         inherits as a non-None value. Carried because a stub that fell through
         to Entity's None default would let an assertion that this integration
         clears the picture pass whether or not it actually does. The literal
-        stands in for the URL real Home Assistant composes; only its
+        replaces the URL real Home Assistant composes; only its
         non-None-ness is what any test here depends on.
         """
         return "https://brands.home-assistant.io/_/rainpoint/icon.png"
@@ -712,7 +712,7 @@ sys.modules["homeassistant.config_entries"].OptionsFlow = _FakeOptionsFlow
 
 # ---------------------------------------------------------------------------
 # Real RepairsFlow base so repairs.py can subclass it. Both halves of this are
-# load bearing, for the same two reasons the _FakeConfigFlow block above is: a
+# required, for the same two reasons the _FakeConfigFlow block above is: a
 # MagicMock cannot be subclassed, and a MagicMock parent package exposes no
 # __path__, so `from homeassistant.components.repairs import RepairsFlow` fails
 # at import time unless the submodule is in _HA_STUBS *and* carries a real

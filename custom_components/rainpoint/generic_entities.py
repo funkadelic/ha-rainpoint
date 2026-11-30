@@ -116,7 +116,7 @@ def record_width_bytes(field: dict) -> int | None:
 def has_declared_width(spec: GenericSensorSpec, field: dict) -> bool:
     """True when the record's width is one the row's evidence actually covers.
 
-    The gate that stops a truncated or foreign record from being read as a
+    The gate that stops a truncated or foreign record from being decoded as a
     reading no decoder has ever validated at that width. Shared by the sensor
     path and by generic control's state readback so the two cannot diverge on
     which records they are willing to believe.
@@ -408,7 +408,7 @@ _IDENTITY_SPECS: dict[str, GenericSensorSpec] = {
         widths=frozenset({1}),
         # Width: a single state byte, the width every cited decoder checks
         # for before masking bit zero.
-        # Evidence: the claim is about the shape of the record, not a list of
+        # Evidence: the claim is about the record's structure, not a list of
         # blessed model names -- a single-byte STA_WKSTATE record whose bit 0
         # is the running flag. widths=frozenset({1}) above is what enforces
         # that shape, so the claim has a mechanism behind it rather than
@@ -709,7 +709,7 @@ def _evaluate_generic_gate(model: str | None, model_code: int | str | None) -> G
     independent rules at once reports all of them together instead of
     stopping at the first.
     """
-    # Load-bearing, not defence in depth: the sensor model-factory map in
+    # Required, not defence in depth: the sensor model-factory map in
     # sensor.py is a strict subset of the hand-written set, because a valve
     # model that takes all its entities from the valve and number platforms
     # has no entry in that map at all (HTV0540FRF is the one left). Without

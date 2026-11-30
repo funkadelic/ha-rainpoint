@@ -1101,7 +1101,7 @@ class TestOptionsFlowControlConsentStamp:
 
     The entity registry cannot serve as this baseline: __init__ deletes every
     control-namespace row for the entry while the toggle is off, so an
-    off-and-on-again would read as a fleet of brand-new devices.
+    off-and-on-again would look like a fleet of brand-new devices.
     """
 
     @pytest.mark.asyncio

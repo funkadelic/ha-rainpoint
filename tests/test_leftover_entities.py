@@ -180,7 +180,7 @@ class _Harness:
         return MagicMock(side_effect=_add)
 
     def state_machine(self) -> SimpleNamespace:
-        """Return the object that stands in for hass.states."""
+        """Return the fake that replaces hass.states."""
 
         def _get(entity_id):
             """Answer the state registered for an entity id, or None."""

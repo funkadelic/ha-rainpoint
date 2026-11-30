@@ -129,7 +129,7 @@ class _FakeClock:
         """Epoch milliseconds for this clock's moment, plus an offset.
 
         The cloud's status entries carry epoch milliseconds, so a test that
-        wants a hub's change time to sit at a known point on this same
+        needs a hub's change time to sit at a known point on this same
         timeline builds it here rather than hand-computing a literal.
         """
         return int((self.now + timedelta(seconds=offset_seconds)).timestamp() * 1000)
@@ -182,7 +182,7 @@ def _make_coord(hids=None):
 
 
 async def _run(coord):
-    """Call _async_update_data on coord and return the result."""
+    """Run one _async_update_data poll on coord."""
     return await _async_update_data_fn(coord)
 
 
@@ -1744,7 +1744,7 @@ class TestCoordinatorEdgeBranches:
 
         # Second fallback call per-hub: first hub raises a transport error, second returns empty
         def per_hub(mid):
-            """Stand in for the per-hub status fallback the coordinator tries next."""
+            """Replace the per-hub status fallback the coordinator tries next."""
             if mid == 301:
                 raise aiohttp.ClientError("per-hub transport boom")
             return {"subDeviceStatus": []}
@@ -1826,7 +1826,7 @@ class TestSilentSubDeviceEndToEnd:
         client.get_multiple_device_status.side_effect = aiohttp.ClientError("boom")
 
         def per_hub(mid):
-            """Stand in for the per-hub status fallback the coordinator tries next."""
+            """Replace the per-hub status fallback the coordinator tries next."""
             if mid == 301:
                 raise aiohttp.ClientError("outage")
             return {"subDeviceStatus": [{"id": "D1", "value": _MOISTURE_SIMPLE_PAYLOAD}]}
@@ -1937,7 +1937,7 @@ class TestBuildSilentSubdevice:
 
     @staticmethod
     def _hub_and_sub():
-        """One hub record carrying a single sub-device at the given addr."""
+        """One hub record carrying a single sub-device."""
         hub = _make_hub(mid=200)
         hub["hid"] = 100
         sub = hub["subDevices"][0]
@@ -2861,7 +2861,7 @@ class TestSilentIssueSurvivesHubOutage:
 
     @staticmethod
     def _hub(addrs=(1,)):
-        """A hub record listing the given addrs as children."""
+        """A hub record listing addrs as children."""
         return {
             "mid": 200,
             "name": "Hub1",
@@ -3011,7 +3011,7 @@ class TestSilentIssueSurvivesPartialHubShrink:
 
     @staticmethod
     def _hub(hid=100, mid=200, addrs=(1,)):
-        """A hub record listing the given addrs as children."""
+        """A hub record listing addrs as children."""
         return {
             "hid": hid,
             "mid": mid,
@@ -3028,7 +3028,7 @@ class TestSilentIssueSurvivesPartialHubShrink:
         return {"mid": mid, "subDeviceStatus": []}
 
     def _build(self, hubs):
-        """Return (coord, client) with a real issue manager and the given hubs present."""
+        """Return (coord, client) with a real issue manager and hubs present."""
         coord, client = _make_coord()
         client.get_devices_by_hid.return_value = hubs
         client.get_multiple_device_status.return_value = [self._arrived_empty(hub["mid"]) for hub in hubs]
@@ -3333,7 +3333,7 @@ def _orphan_series_hubs(*, hub_a_present=True, child_listed=True):
 
 
 def _point_at(client, hubs):
-    """Point the next poll at the given device list, with arrived-but-empty status."""
+    """Point the next poll at hubs, with arrived-but-empty status."""
     client.get_devices_by_hid.return_value = hubs
     client.get_multiple_device_status.return_value = [{"mid": hub["mid"], "subDeviceStatus": []} for hub in hubs]
 
@@ -3375,7 +3375,7 @@ class TestOrphanedKeyCounterFreeze:
 
     @staticmethod
     def _hub(hid=100, mid=200, addrs=(1,)):
-        """A hub record listing the given addrs as children."""
+        """A hub record listing addrs as children."""
         return {
             "hid": hid,
             "mid": mid,
@@ -3392,7 +3392,7 @@ class TestOrphanedKeyCounterFreeze:
         return {"mid": mid, "subDeviceStatus": []}
 
     def _build(self, hubs):
-        """Return (coord, client) with a real issue manager and the given hubs present."""
+        """Return (coord, client) with a real issue manager and hubs present."""
         coord, client = _make_coord()
         client.get_devices_by_hid.return_value = hubs
         client.get_multiple_device_status.return_value = [self._arrived_empty(hub["mid"]) for hub in hubs]
@@ -3400,7 +3400,7 @@ class TestOrphanedKeyCounterFreeze:
         return coord, client
 
     def _point(self, client, hubs):
-        """Point the next poll at the given device list."""
+        """Point the next poll at hubs."""
         client.get_devices_by_hid.return_value = hubs
         client.get_multiple_device_status.return_value = [self._arrived_empty(hub["mid"]) for hub in hubs]
 
@@ -3757,7 +3757,7 @@ class TestWrapperRecordAbsenceIsProtected:
         return coord, client
 
     def _point(self, client, hubs):
-        """Point the next poll at the given device list, every hub silent."""
+        """Point the next poll at hubs, every hub silent."""
         client.get_devices_by_hid.return_value = hubs
         client.get_multiple_device_status.return_value = [self._arrived_empty(hub["mid"]) for hub in hubs]
 
@@ -3842,7 +3842,7 @@ class TestTrackOrphanedKeys:
 
     @staticmethod
     def _hub(hid=100, mid=200, addrs=()):
-        """A hub record listing the given addrs as children."""
+        """A hub record listing addrs as children."""
         return {
             "hid": hid,
             "mid": mid,
@@ -4085,7 +4085,7 @@ class TestOrphanedKeyCounterIsInertOnExistingSurfaces:
     _arrived_empty = staticmethod(TestOrphanedKeyCounterFreeze._arrived_empty)
 
     def _build(self, hubs):
-        """Return (coord, client) with a real issue manager and the given hubs present."""
+        """Return (coord, client) with a real issue manager and hubs present."""
         coord, client = _make_coord()
         client.get_devices_by_hid.return_value = hubs
         client.get_multiple_device_status.return_value = [self._arrived_empty(hub["mid"]) for hub in hubs]
@@ -4351,7 +4351,7 @@ class TestHubConnectivitySurvivesPartialHubShrink:
         hub A's own issue id is legitimately cleared idempotently while it
         is still connected, before the gap begins, and hub B's own record
         clears its (never-raised) issue idempotently every poll it stays
-        connected (mirroring the empty-list sibling test's own note that
+        connected (mirroring the empty-list sibling test, where
         this clear is unconditional), so only the calls made during the gap
         poll itself say anything about the gap.
         """
@@ -5036,8 +5036,8 @@ class TestHubConnectivityDebounceRealTimeline:
 
 class TestPollOnlyHubConnectivityParity:
     """With the push channel down and no pushed edge ever applied,
-    hub connectivity behaves exactly as it did before the push channel existed. This class
-    does not duplicate TestHubConnectivityDebounceRealTimeline,
+    hub connectivity behaves exactly as it did before the push channel existed. These tests
+    do not duplicate TestHubConnectivityDebounceRealTimeline,
     TestHubConnectivityIntegration or TestHubConnectivitySurvivesDeviceListOutage
     (the per-behaviour proofs); it is the composed proof that the
     poll-side ordering guard changed none of them, driven with no apply_hub_push_update call

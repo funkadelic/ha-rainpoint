@@ -483,7 +483,7 @@ class TestEmittedEntityLedger:
         """The card names no hub for a Bluetooth-paired device, so the verdict
         has to survive the key leaving the poll alongside the names it
         qualifies. A sensor entry that predates the stamp yields None, which
-        the record builder reads as the hub-paired default rather than as
+        the record builder treats as the hub-paired default rather than as
         evidence of a Bluetooth pairing."""
         coordinator = SimpleNamespace(data={"sensors": {}})
         # One unique_id per key: a shared id would be suppressed by the

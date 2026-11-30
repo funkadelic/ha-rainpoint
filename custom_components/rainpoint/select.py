@@ -75,7 +75,7 @@ async def async_setup_entry(
     # LateEntityAdder / add-once ledger machinery, the same pattern
     # number.py's async_setup_entry uses -- not the raw hub-record walk
     # below, which the add-once ledger and the orphaned-entity Repairs sweep
-    # cannot see. Position is load-bearing: this block owns its own
+    # cannot see. Position matters: this block owns its own
     # async_add_entities call and must run above the hub-record walk, since
     # that walk returns early on a malformed hubs snapshot and a sub-device
     # block placed after it would be silently skipped on that path.
@@ -200,7 +200,7 @@ class RainPointSubDevicePowerSelect(RainPointSubDeviceEntity, SelectEntity):
         super()._handle_coordinator_update()
 
     async def async_select_option(self, option: str) -> None:
-        """Splice, write, and (only on success) apply the requested power mode.
+        """Splice, write, and (only on success) apply the new power mode.
 
         The fresh pre-write read exists because the coordinator's copy of
         `param` can be up to 120s stale, and keys 11, 12, 50 and 51 are

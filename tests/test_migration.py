@@ -126,7 +126,7 @@ class TestHubIdentityMigration:
 
     @pytest.mark.asyncio
     async def test_an_already_correct_row_is_never_rewritten(self, hass, entity_registry, device_registry):
-        """The connectivity row is not merely unchanged in value; it is untouched.
+        """The connectivity row is never written, not merely left at the same value.
 
         Asserting its unique_id is what it was would also pass if the migration
         wrote the identical string back over it, which would be a real defect
@@ -974,7 +974,7 @@ def _make_client(*polls):
     """A client whose successive get_devices_by_hid calls return successive polls.
 
     The last poll repeats for every later call, so a test can drive as many
-    async_refresh() calls as it likes after the sequence it cares about.
+    async_refresh() calls as it likes after the sequence it sets up.
     """
     from unittest.mock import AsyncMock
 

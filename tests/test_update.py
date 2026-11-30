@@ -600,7 +600,7 @@ class TestSubFirmwareUpdateEntity:
     def test_the_coordinator_base_would_have_disabled_polling(self):
         """Pins the trap this class exists to avoid.
 
-        The same mistake is available to every future platform that wants a
+        The same mistake is available to every future platform that adds a
         self-polling sub-device entity, and it is invisible to a test double
         that does not carry the property, which is why conftest's
         CoordinatorEntity stand-in mirrors the real class's hard-coded False.

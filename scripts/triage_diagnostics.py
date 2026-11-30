@@ -82,7 +82,7 @@ def _devices_from_dump(dump: dict) -> list[dict]:
     device = dump.get("device")
     # A device-scoped dump whose sensors map came back empty still carries a
     # "device" block, but that block is identity only: no model and no payload.
-    # Reporting it would print an all-unknown record that reads as a finding.
+    # Reporting it would print an all-unknown record that looks like a finding.
     if isinstance(device, dict) and ("model" in device or "raw_status" in device):
         return [device]
     return []
