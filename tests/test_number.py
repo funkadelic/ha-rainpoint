@@ -31,6 +31,7 @@ from custom_components.rainpoint.number import (
 )
 from custom_components.rainpoint.valve import _build_hic801w_station_valves
 from tests.helpers import (
+    decode_hic801w_as_stored,
     htv210b_hub_devices,
     htv210b_silent_status,
     htv210b_status,
@@ -1839,7 +1840,7 @@ def _make_hic_entry(model=models.HIC801W, payload=SAMPLE_HIC801W_IDLE_PAYLOAD, d
         addr=3,
         model=model,
         sub_name="Irrigation Controller",
-        data=decode_hic801w(payload) if data is _HIC_UNSET else data,
+        data=decode_hic801w_as_stored(payload) if data is _HIC_UNSET else data,
     )
     return entry
 

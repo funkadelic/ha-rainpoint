@@ -38,6 +38,7 @@ assert "_async_update_data" in _coord_module.RainPointCoordinator.__dict__, (
 _async_update_data_fn = _coord_module.RainPointCoordinator.__dict__["_async_update_data"]
 
 SILENT_DATA_TYPE = _coord_module.SILENT_DATA_TYPE
+DECODE_ERROR_DATA_TYPE = _coord_module.DECODE_ERROR_DATA_TYPE
 
 from aiorainpoint import (  # noqa: E402
     RainPointApiError,
@@ -1172,13 +1173,27 @@ class TestFindHubStatusEntries:
         assert len(result["sensors"]) == 0
 
     @pytest.mark.asyncio
-    async def test_update_decode_exception_yields_none_data(self):
-        """Decoder exceptions set data=None without propagating."""
+    async def test_update_decode_error_stores_the_decode_error_marker(self):
+        """A rejected payload is stored as the decode-error marker without propagating."""
         coord, client = _make_coord()
         client.get_devices_by_hid.return_value = [_make_hub(model=models.HCS026FRF)]
         client.get_multiple_device_status.return_value = _make_status()
 
         failing = dataclasses.replace(models.MODELS[models.HCS026FRF], decoder=MagicMock(side_effect=ValueError("boom")))
+        with patch.object(models, "MODELS", {**models.MODELS, models.HCS026FRF: failing}):
+            result = await _run(coord)
+
+        data = result["sensors"]["100_200_1"]["data"]
+        assert (data["type"], data["error"]) == (DECODE_ERROR_DATA_TYPE, "boom")
+
+    @pytest.mark.asyncio
+    async def test_update_unexpected_decoder_exception_yields_none_data(self):
+        """An exception other than a rejected payload sets data=None without propagating."""
+        coord, client = _make_coord()
+        client.get_devices_by_hid.return_value = [_make_hub(model=models.HCS026FRF)]
+        client.get_multiple_device_status.return_value = _make_status()
+
+        failing = dataclasses.replace(models.MODELS[models.HCS026FRF], decoder=MagicMock(side_effect=RuntimeError("boom")))
         with patch.object(models, "MODELS", {**models.MODELS, models.HCS026FRF: failing}):
             result = await _run(coord)
 

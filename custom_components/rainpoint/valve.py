@@ -345,8 +345,9 @@ class RainPointValveEntity(CoordinatorEntity[RainPointCoordinator], ValveEntity)
         device state without waiting for the next poll."""
         if not raw_state:
             return
-        decoded = models.MODELS[self._sensor_info["model"]].decoder(raw_state)
-        if not decoded:
+        try:
+            decoded = models.MODELS[self._sensor_info["model"]].decoder(raw_state)
+        except ValueError:
             return
         current = dict(self.coordinator.data)
         sensors = dict(current.get("sensors", {}))
@@ -511,8 +512,9 @@ class RainPointDpValveEntity(RainPointValveEntity):
         """
         if not raw_state:
             return
-        decoded_zone = decode_htv210b_dp_state(raw_state)
-        if not decoded_zone:
+        try:
+            decoded_zone = decode_htv210b_dp_state(raw_state)
+        except ValueError:
             return
         current = dict(self.coordinator.data)
         sensors = dict(current.get("sensors", {}))
@@ -742,16 +744,15 @@ class RainPointHicStationValveEntity(CoordinatorEntity[RainPointCoordinator], Va
         frame is the whole aggregate record and describes every station at
         once.
 
-        A frame that did not parse is dropped rather than written. The decoder
-        answers a fully-populated error envelope rather than None on that
-        path, so the guard is the envelope's own error key: writing it would
-        replace a good reading with an empty one and blank all eight stations
-        on a command that may well have worked.
+        A frame that did not parse is dropped rather than written: writing it
+        would replace a good reading with an empty one and blank all eight
+        stations on a command that may well have worked.
         """
         if not raw_state:
             return
-        decoded = decode_hic801w(raw_state)
-        if not decoded or decoded.get("error") is not None:
+        try:
+            decoded = decode_hic801w(raw_state)
+        except ValueError:
             return
         current = dict(self.coordinator.data)
         sensors = dict(current.get("sensors", {}))
