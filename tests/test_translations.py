@@ -226,7 +226,7 @@ class TestHubDisconnectedIssuePlaceholderParity:
 
 
 def _orphan_record(**overrides) -> OrphanedEntitiesRecord:
-    """One orphaned-entities record, with only what a test cares about named.
+    """One orphaned-entities record, naming only the fields a test sets.
 
     The five constructions in this module differed by model, sub_name,
     entity_count, leftover and device_name and agreed on everything else, so a

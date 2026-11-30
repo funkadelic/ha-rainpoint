@@ -333,7 +333,7 @@ def async_notify_new_generic_controls(
     elsewhere, and it would be self-inflicted here. Dismissing the card is the
     acknowledgement.
 
-    ``is_persistent`` is the load-bearing flag, not decoration. Home Assistant
+    ``is_persistent`` is the flag that matters, not decoration. Home Assistant
     restores a non-persistent issue with ``active=False``, so a restart would
     destroy this card, and the next setup would find the rows registered and
     the key stamped and never raise it again. Unlike the two poll-driven
@@ -463,7 +463,7 @@ def silent_device_issue_id(hid: Any, mid: int, addr: int) -> str:
 # filling them come from the RainPoint payload and from device names a user
 # typed, so a value of the literal "{entity_list}" is a value that looks like
 # one of this integration's own tokens. Whether a frontend would substitute it
-# depends on a substitution order this module does not control, and the card in
+# depends on a substitution order outside this module's control, and the card in
 # question is the one whose Submit deletes recorder history. Every literal on
 # this path that legitimately carries a brace is this integration's own and
 # never crosses the sanitizer.
@@ -535,7 +535,7 @@ _ENTITY_ID_RE = re.compile(r"^[a-z0-9_]+\.[a-z0-9_]+\Z")
 # the registry happens to hold.
 _ENTITY_LIST_LIMIT = 10
 # Each named id is a Markdown list item nested under the count line above it,
-# so a card reads as a count and then the names behind that count.
+# so a card shows a count and then the names behind that count.
 _ENTITY_LIST_INDENT = "  - "
 
 
@@ -1226,8 +1226,8 @@ class RainPointOrphanedEntityIssues:
             "data": data,
             # The threat, stated where the values are: Home Assistant renders
             # this card and its confirm dialog as Markdown, and device_name,
-            # model, addr and hub_name all arrive from sources this module does
-            # not control -- device_name from a Home Assistant registry a user
+            # model, addr and hub_name all arrive from sources outside this
+            # module's control -- device_name from a Home Assistant registry a user
             # can rename freely, the other three from the RainPoint payload --
             # with nothing validating any of them. Every one of them goes
             # through the sanitizer; the two counts are this integration's own
@@ -1376,7 +1376,7 @@ class RainPointOrphanedEntityIssues:
                 return
             if reason == _CLEAR_REASON_RECOVERED:
                 # The two shapes recover from opposite states, so neither line
-                # can stand in for the other. RainPoint stopped listing the
+                # can replace the other. RainPoint stopped listing the
                 # departed key and now lists it again; it never stopped listing
                 # the still-present one, whose rows simply have something behind
                 # them once more.

@@ -1272,7 +1272,7 @@ class TestUnknownSensorAttributeCost:
         calls = []
 
         def _counting(model, model_code=None):
-            """Stand in for describe_generic_gate, recording every call it receives."""
+            """Replace describe_generic_gate, recording every call it receives."""
             calls.append((model, model_code))
             return {"unmapped_generic_identities": ["STA_X"], "generic_gate_blocked_by": ["nope"]}
 
@@ -1307,7 +1307,7 @@ class TestUnknownSensorAttributeCost:
         calls = []
 
         def _counting(model, raw_value, model_code=None):
-            """Stand in for _build_new_device_issue_url, recording each raw_value it is given."""
+            """Replace _build_new_device_issue_url, recording each raw_value it is given."""
             calls.append(raw_value)
             return f"https://example.invalid/{raw_value}"
 
@@ -1376,7 +1376,7 @@ class TestUnknownSensorControlGateAttribute:
         calls = []
 
         def _counting(model, model_code=None):
-            """Stand in for describe_control_gate, recording every call it receives."""
+            """Replace describe_control_gate, recording every call it receives."""
             calls.append((model, model_code))
             return {"generic_control_blocked_by": ["nope"]}
 
@@ -1976,7 +1976,7 @@ class TestZoneRunDurationSensor:
         """The reading is whole seconds, so it declares zero decimal places rather than letting the frontend pick.
 
         Without this the duration device class renders an integer 0 as
-        "0.00 s" on the device page, which reads as a precision the device
+        "0.00 s" on the device page, which implies a precision the device
         never reported.
         """
         zones = {1: {"open": False, "duration_seconds": 0}}
@@ -2534,7 +2534,7 @@ class TestHtv210bDispatch:
 
     @staticmethod
     def _entry(zones):
-        """Build an HTV210B sensor entry carrying the given zones dict."""
+        """Build an HTV210B sensor entry carrying zones."""
         return make_sensor_entry(
             hid=100,
             mid=200,
@@ -3111,7 +3111,7 @@ class TestNotReportingSensor:
         calls = []
 
         def _counting(model, raw_value, model_code=None, *, payload_note=None):
-            """Stand in for _build_new_device_issue_url, recording the full argument tuple."""
+            """Replace _build_new_device_issue_url, recording the full argument tuple."""
             calls.append((model, raw_value, model_code, payload_note))
             return "https://example.invalid/report"
 
@@ -3131,7 +3131,7 @@ class TestZoneStateSensor:
 
     @staticmethod
     def _entry(zones):
-        """Build an HTV210B sensor entry carrying the given zones dict."""
+        """Build an HTV210B sensor entry carrying zones."""
         return make_sensor_entry(
             hid=100,
             mid=200,
@@ -3814,7 +3814,7 @@ class TestEveryDecodableModelIsServed:
     KNOWN_UNSERVED: ClassVar[frozenset] = frozenset(
         {
             # Its frame carries no signal record, and nothing confirms its zone
-            # durations behave like the other hubs' run duration.
+            # durations match the other hubs' run duration.
             models.HTV0540FRF,
         }
     )
@@ -4015,7 +4015,7 @@ class TestCatalogReadingsSensor:
         ],
     )
     def test_a_frame_that_cannot_be_walked_claims_nothing_either_way(self, raw):
-        """Reporting an empty received set would read as the device sending
+        """Reporting an empty received set would suggest the device sent
         nothing, which is a finding this has not earned.
 
         Every committed ASCII capture opens with a one-character header token, so
@@ -4405,7 +4405,7 @@ class TestFactoryEntityWiring:
 
     @staticmethod
     def _assert_all_wired(entities, base_slug, coordinator=None):
-        """Assert every entity carries the given base_slug, manufacturer and coordinator."""
+        """Assert every entity carries base_slug, manufacturer and coordinator."""
         for entity in entities:
             assert base_slug in entity._attr_unique_id
             assert entity.device_info["manufacturer"] == "RainPoint"

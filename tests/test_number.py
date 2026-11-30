@@ -80,7 +80,7 @@ def _unknown_data(model: str, fields: list[dict] | None = None) -> dict:
 def _generic_control_sensor_info(
     model: str, model_code: int, sub_name: str = "Valve Hub 1", fields: list[dict] | None = None
 ) -> dict:
-    """Build a generic-control sensor entry for the given model, with its catalog identity attached."""
+    """Build a generic-control sensor entry for model, with its catalog identity attached."""
     entry = make_sensor_entry(hid=100, mid=200, addr=1, model=model, sub_name=sub_name, data=_unknown_data(model, fields))
     entry["model_code"] = model_code
     entry["device_name"] = "dev1"

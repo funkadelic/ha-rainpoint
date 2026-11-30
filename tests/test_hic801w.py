@@ -78,7 +78,7 @@ def _hub_devices():
 
 
 def _status(payload: str):
-    """One subDeviceStatus entry carrying the given raw HIC801W payload."""
+    """One subDeviceStatus entry carrying payload as its HIC801W frame."""
     return [
         {
             "mid": _HUB_MID,

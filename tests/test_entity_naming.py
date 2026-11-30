@@ -73,7 +73,7 @@ _SELF_DEVICE_NAME_ATTRS = frozenset({"_attr_name", "_device_name_prefix"})
 
 
 def _expr_is_a_device_name_source(expr: ast.expr) -> bool:
-    """Return True when expr, taken alone, reads as a device name.
+    """Return True when expr, taken alone, looks like a device name.
 
     The recognised shapes, and why each is on the list:
 
@@ -307,7 +307,7 @@ class TestTheScanItselfHasTeeth:
         ],
     )
     def test_violating_sources_are_flagged(self, source):
-        """Each parametrized source is an _attr_name assignment that reads as
+        """Each parametrized source is an _attr_name assignment that looks like
         a device name in one of the recognised shapes; assert the predicate
         catches every one of them."""
         assignments = list(_iter_attr_name_assignments(source))
@@ -411,7 +411,7 @@ class TestScanIsNotVacuous:
             assert required in visited, required
 
     def test_every_naming_module_still_contributes_an_assignment(self):
-        """Asserts on the population the rule cares about, not a raw total.
+        """Asserts on the population the rule targets, not a raw total.
 
         A raw floor breaks on a legitimate consolidation (moving a family
         onto an entity description drops the count without weakening

@@ -495,7 +495,7 @@ class TestSanitizePlaceholder:
         value spelling one of this integration's own tokens is a value that
         could be substituted rather than shown, on the card whose Submit
         deletes recorder history, and whether it would be depends on an order
-        this module does not control.
+        outside this module's control.
         """
         # The underscore goes with the braces, as it always has, so what is
         # left cannot spell a token this integration renders either.
@@ -914,7 +914,7 @@ class TestRainPointSilentDeviceIssues:
         assert issue_id == silent_device_issue_id(100, 200, 1)
 
     def test_hass_passed_to_constructor_reaches_create_and_delete(self, issue_mocks):
-        """__init__ must store the given hass verbatim: every other test here
+        """__init__ must store hass verbatim: every other test here
         passes a throwaway MagicMock and never checks it was the one used."""
         create, delete = issue_mocks
         hass = MagicMock()
@@ -1221,7 +1221,7 @@ class TestRainPointHubConnectivityIssues:
         assert issue_id == hub_connectivity_issue_id(100, 200)
 
     def test_hass_passed_to_constructor_reaches_create_and_delete(self, issue_mocks):
-        """__init__ must store the given hass verbatim: every other test here
+        """__init__ must store hass verbatim: every other test here
         passes a throwaway MagicMock and never checks it was the one used."""
         create, delete = issue_mocks
         hass = MagicMock()
@@ -1866,7 +1866,7 @@ class TestRainPointOrphanedEntityIssues:
         assert [r.getMessage() for r in caplog.records if "Could not reconcile the orphaned entities issue" in r.getMessage()]
 
     def test_only_the_departed_key_shape_is_persistent(self, issue_mocks):
-        """Persistence is per shape, and both halves are load bearing.
+        """Persistence is per shape, and both halves matter.
 
         The departed-key card has nothing left to rebuild it, so it persists
         and its offer rides along in the data dict Home Assistant serializes
@@ -2139,7 +2139,7 @@ class TestRainPointOrphanedEntityIssues:
         assert "Distinctive Device Name Xyzzy" not in caplog.text
 
     def test_hass_passed_to_constructor_reaches_create_and_delete(self, issue_mocks):
-        """__init__ must store the given hass verbatim: every other test here
+        """__init__ must store hass verbatim: every other test here
         passes a throwaway MagicMock and never checks it was the one used."""
         create, delete = issue_mocks
         hass = MagicMock()
@@ -2734,7 +2734,7 @@ class TestTheOfferTheDialogWasShown:
         issue = _FakeIssue({}, {"entry_id": "e1", "orphaned_pairs": [["valve", "rainpoint_100_200_1_zone1"]]})
 
         assert _snapshot_offered_pairs(issue, leftover_shape=False) == frozenset({("valve", "rainpoint_100_200_1_zone1")})
-        # The same issue read as the other shape finds no key of its own.
+        # The same issue parsed as the other shape finds no key of its own.
         assert _snapshot_offered_pairs(issue, leftover_shape=True) == frozenset()
 
     def test_a_departed_key_card_with_no_offer_takes_nothing(self):

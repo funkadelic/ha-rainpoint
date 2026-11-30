@@ -321,7 +321,7 @@ class TestRenamedDeviceComposesShortNameForTheSensorTree:
         """Compose the signal sensor's short name against the same renamed
         device row, the second of two sensor-tree platforms proving the
         shared base's composition rather than trusting the moisture case to
-        stand in for it."""
+        cover it."""
         entry = _make_entry(hass)
         device = _make_renamed_device(
             hass, device_registry, entry, sub_name="HCS026FRF", display_name="HCS026FRF Moisture Sensor"

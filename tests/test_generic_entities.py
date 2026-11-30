@@ -182,7 +182,7 @@ class TestRunStateEvidenceNoteDriftGuard:
     def test_an_unnamed_run_state_decoder_fails_the_guard(self):
         """A synthetic fourth decoder is reported as unnamed.
 
-        Stands in for the real act of registering a fourth run-state decoder
+        Replaces the real act of registering a fourth run-state decoder
         without updating the row, which is the failure this guard exists to
         catch.
         """
@@ -233,7 +233,7 @@ class TestRunStateEvidenceNoteCarriesDecisionAndCorrection:
     ``Correction:``, the date the correction voids (``2026-07-17``), and the
     stem ``revers`` for the reversal condition. What is NOT pinned: any full
     sentence, any exact phrasing around those anchors, or the order the
-    sections appear in. A rewording of the note that keeps all three
+    sections appear in. A rewording of the text that keeps all three
     sections intact, in whatever words, must keep passing this test; only
     deleting a section (or the fact it voids the 2026-07-17 claim, or the
     fact something reverses it) may fail it. Never relax these anchors down
@@ -1554,7 +1554,7 @@ class TestHumidityRow:
         assert self._displayed(field["value"]) == 26
 
     def test_a_byte_above_one_hundred_reads_as_no_state(self):
-        """Out of range rather than clamped, so a bad frame cannot read as a plausible 100."""
+        """Out of range rather than clamped, so a bad frame cannot decode to a plausible 100."""
         assert self.SPEC.transform(0xFF) == 255.0
         assert self._displayed(0xFF) is None
 

@@ -118,7 +118,7 @@ async def _two_hub_coordinator(hass, entry):
     entry_store["coordinator"] = coordinator
     # The update platform reads the client straight from the entry store rather
     # than through the coordinator, so a harness that stored only the coordinator
-    # would build zero update entities and read as a platform that adds nothing.
+    # would build zero update entities and look like a platform that adds nothing.
     entry_store["client"] = client
     await coordinator.async_config_entry_first_refresh()
     return coordinator
@@ -518,7 +518,7 @@ class TestPushReachesTheHubItNamesThroughARealCoordinator:
     push test in tests/test_coordinator.py hands apply_*_push_update a mid the
     test author picked. Before this branch the mid came from hub.get("mid")
     itself, so the two sides were type-identical by construction and could not
-    disagree. Reading it out of the payload made that agreement load-bearing
+    disagree. Reading it out of the payload made the code depend on that agreement
     across a parse, and nothing asserted it. The cloud is already known to
     return mid as a string on one endpoint and an int on its sibling.
     """

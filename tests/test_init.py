@@ -2986,7 +2986,7 @@ class _DeviceSweepFixtures:
         return updated, _async_get, _async_entries_for_config_entry
 
     def _make_entry_and_coordinator(self, sensors, entry_id=None):
-        """Return an (entry, coordinator) pair whose poll data is the given sensors."""
+        """Return an (entry, coordinator) pair whose poll data is sensors."""
         entry = MagicMock()
         entry.entry_id = entry_id or self.ENTRY_ID
         coordinator = MagicMock()
@@ -3642,7 +3642,7 @@ class _OrderingCoordinator:
             callback_fn()
 
     async def async_config_entry_first_refresh(self):
-        """Stand in for the first refresh, which needs to do nothing here."""
+        """Replace the first refresh, which needs to do nothing here."""
 
     def aged_out_sensor_keys(self):
         """No key has aged out in this fixture."""
@@ -3717,7 +3717,7 @@ class TestPriorPhaseSweepsUnchanged:
     Its removals reach a row through one session's own ledger for one key, and
     nothing else in this module learned a new removal reason to make that
     possible. The eight functions below are the whole prior surface that
-    deletes, moves or rewrites a registry row, and the load-bearing assertion
+    deletes, moves or rewrites a registry row, and the key assertion
     is that none of them has acquired any knowledge of the removal path: not
     the coordinator's aged-out accessor, not the adder store, not the ledger,
     not the remover, and not the executor.
@@ -3982,7 +3982,7 @@ class TestRemoveWithdrawnProbeEntities:
         assert removed == [eligible_probe.entity_id]
 
     def test_a_row_with_no_unique_id_attribute_at_all_does_not_abort_the_sweep(self):
-        """getattr's default must stand in for a missing attribute rather than raise out of the sweep."""
+        """getattr's default must cover a missing attribute rather than raise out of the sweep."""
 
         class _RowWithNoUniqueId:
             """A registry row missing the unique_id attribute entirely."""
@@ -4145,7 +4145,7 @@ class TestDeviceRegistryFieldRefresh:
 
         Each write is recorded whole, as the field mapping the sweep passed,
         rather than as the one field it used to carry. What a write does not
-        say is as load-bearing as what it does: name_by_user is the owner's
+        say matters as much as what it does: name_by_user is the owner's
         and must never appear in one of these mappings.
         """
         writes = []
@@ -4171,7 +4171,7 @@ class TestDeviceRegistryFieldRefresh:
 
     @classmethod
     def _rows(cls, hub_version="1.1.1041", sub_version="127", hub_name="Hub", sub_name="Valve"):
-        """Return one hub row and one sub-device row at the given versions and names.
+        """Return one hub row and one sub-device row at the versions and names passed in.
 
         The names default to what the fixture's own records compose, so a row
         is settled on both fields unless a test says otherwise and a sweep that
@@ -4627,7 +4627,7 @@ class TestDeviceRegistryFieldRefresh:
 
     @pytest.mark.asyncio
     async def test_a_row_missing_the_name_attribute_still_gets_its_version_refreshed(self):
-        """getattr's default must stand in for a missing attribute rather than
+        """getattr's default must cover a missing attribute rather than
         raise and abandon the whole row's refresh, sw_version included."""
         coordinator, hass, entry = self._build_coordinator(["1.1.1042", "128"])
         # Deliberately no `name` attribute at all.

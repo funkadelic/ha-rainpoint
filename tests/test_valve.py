@@ -1001,7 +1001,7 @@ class TestValveSetupEntryGenericControl:
 
     @staticmethod
     def _hass_entry(sensors):
-        """Build a mock hass and config entry with generic control enabled over the given sensors."""
+        """Build a mock hass and config entry with generic control enabled over sensors."""
         mock_coordinator = MagicMock()
         mock_coordinator.data = {"sensors": sensors}
         hass = MagicMock()
@@ -1329,7 +1329,7 @@ class TestValveEntitiesAppearWithinTheSession:
 
 def _valve_hub_status(connected_value):
     """One valve hub whose D01 sub-device reports open zones on every poll
-    (never silent) and whose hub-level connected id carries the given value."""
+    (never silent) and whose hub-level connected id carries connected_value."""
     return [
         {
             "mid": 200,
@@ -1741,7 +1741,7 @@ class TestDpValveCloseAndCodeFour:
 
     @pytest.mark.asyncio
     async def test_code_4_response_still_records_command_and_applies_state(self):
-        """Code 4 (already in the requested state) completes the command exactly
+        """Code 4 (already in the state asked for) completes the command exactly
         as code 0 does: the staleness guard is armed and the blob is applied."""
         coordinator, client, entities = await _build_dp_valve_tracer_timeline()
         zone1 = entities[0]

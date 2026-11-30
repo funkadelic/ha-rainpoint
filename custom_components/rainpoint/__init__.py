@@ -237,7 +237,7 @@ def _fetch_registry_rows(
     device) and its own patch surface, while the guard around them exists
     once. Failure returns a registry of None, which every caller treats as
     "skip this sweep entirely", rather than raising into config-entry setup.
-    That nullable first element is the load-bearing part of the return type:
+    That nullable first element is the part of the return type that matters:
     both callers branch on it.
 
     `sweep` names the caller in the failure log and does nothing else.
@@ -304,7 +304,7 @@ def _read_current_hubs(coordinator) -> list | None:
     that legitimately carried no hub records returns an empty list, which is a
     successful observation of zero candidates.
 
-    That distinction is load-bearing rather than pedantic. A getDeviceByHid
+    That distinction matters. A getDeviceByHid
     response can omit a hub the previous poll listed, and the coordinator builds
     its hub list purely from that response, so a real install can poll an empty
     or hub-less list repeatedly. Collapsing that into None would make the
@@ -403,7 +403,7 @@ def _remove_stale_generic_entities(hass: HomeAssistant, entry: ConfigEntry, coor
         # than abandoning the rest of the sweep.
         try:
             unique_id = getattr(row, "unique_id", None)
-            # Dispatch order is load-bearing: the control marker nests
+            # Dispatch order matters: the control marker nests
             # inside the sensor marker, so a control-namespace unique_id also
             # contains the sensor marker substring. Testing for the control
             # marker first, and only falling through to the sensor reason
@@ -2205,7 +2205,7 @@ def _drop_removed_bookkeeping(
     # A ledger id this sweep never attempted is held exactly like one it
     # attempted and failed, and for the identical reason: its row is still
     # registered and still holds its unique_id. The two arrive here by
-    # different routes, which is why neither can stand in for the other. A
+    # different routes, which is why neither can replace the other. A
     # failure is a row this sweep reached for and could not take; an
     # untouched pair is a row the card never named, because the ledger
     # gained it after the card was raised or because the adder's domain was
@@ -2338,7 +2338,7 @@ def _remove_orphaned_key_rows(
     if not leftover_shape:
         _release_emptied_device_row(hass, entry, sensor_key)
 
-        # Ordering above is load bearing, in both directions. Moving this forget
+        # The ordering above matters in both directions. Moving this forget
         # ahead of the device half would drop the ledger while the emptiness test
         # still needs the entity ids it resolved from; moving the device removal
         # ahead of the entity removals would make the emptiness test trivially
@@ -2522,7 +2522,7 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     This runs once, at the config-entry version boundary, before any platform
     sets up.
 
-    Ordering is load-bearing: the device row moves before that hub's entity
+    Ordering matters: the device row moves before that hub's entity
     rows. Reversing it creates a second hub device row and abandons the
     original along with its area, its user-set name and every sub-device
     parented to it.
@@ -2898,7 +2898,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # Both passes below run after the coordinator's first refresh, so the
     # sensor records they read are already populated, and before any platform
     # is forwarded, so this first pass of each cannot race a platform adding
-    # entities. That is the whole story for the generic sweep, which runs
+    # entities. That is all there is to the generic sweep, which runs
     # once. The parenting pass also arms a listener, and its later runs do
     # share updates with the late entity adders in sensor.py, valve.py and
     # number.py. They are ordered by listener registration, not by platform

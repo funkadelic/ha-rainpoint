@@ -121,7 +121,7 @@ DEFAULT_CONTROL_DURATION_SECONDS = 600  # 10 minutes
 # command reaches the cloud and nothing moves, which the current copy does
 # not cover.
 #
-# The exclusion is load-bearing, not inert: every variant in the committed
+# The exclusion matters: every variant in the committed
 # catalog declaring this identity also declares STA_WKSTATE, the run-state
 # datapoint this module reads to decide eligibility, so the control gate
 # would pass for all five of them if the identity were readmitted. Removing
@@ -291,7 +291,7 @@ def _resolve_datapoint(entry: dict, run_state_entries: list[dict], port_number: 
     the datapoint must pair to exactly one run-state datapoint declaring the
     same port (checked first -- across all 34 committed allowlist variants
     the set of control ports is exactly the set of run-state ports, so this
-    is safe and load-bearing, not a heuristic), and its command port must
+    is safe and required, not a heuristic), and its command port must
     resolve. Refusing on an ambiguous or absent pairing before ever looking
     at the port is what stops a plausible-looking but unconfirmable port
     from ever reaching the client -- confirming a command by re-polling is
@@ -333,7 +333,7 @@ def _evaluate_control_gate(model: str | None, model_code: int | str | None) -> C
     cannot be resolved all land on no entities with a distinct stated reason,
     never a default or fallback port.
     """
-    # Load-bearing, not defence in depth: a hand-written valve model must
+    # Required, not defence in depth: a hand-written valve model must
     # never reach this factory, whatever the catalog says about it.
     if is_hand_written_model(model):
         return ControlGateResult(

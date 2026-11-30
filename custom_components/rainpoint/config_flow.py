@@ -352,7 +352,7 @@ class RainPointOptionsFlow(config_entries.OptionsFlow):
         measure a later device against. The entity registry cannot serve:
         __init__._generic_control_row_removal_reason removes every
         control-namespace row for the entry while the toggle is off, so an
-        off-and-on-again would read as a fleet of brand-new devices.
+        off-and-on-again would look like a fleet of brand-new devices.
 
         Re-stamped on every save with the toggle on, not only on the
         transition, because a save is the user looking at the form: whatever

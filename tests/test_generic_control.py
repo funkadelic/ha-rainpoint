@@ -365,7 +365,7 @@ class TestEvaluateControlGateRealCatalog:
         declaring the identity are unowned and undecoded. Every variant in the
         committed catalog declaring CTL_BT_WATER also declares STA_WKSTATE, so this
         gate would pass for all five of them if the identity were readmitted; the
-        exclusion is load-bearing, not inert. This pins the exclusion until someone
+        exclusion matters. This pins the exclusion until someone
         acquires one of the other four and verifies the endpoint on that hardware.
         """
         bt_variants = [
@@ -2594,7 +2594,7 @@ class TestCountGenericControlEligibleDevicesArgumentForwardingAndIncrement:
 
 
 class TestConsentedKeysWithoutADefault:
-    """_consented_keys degrades gracefully when the config entry has no options attribute."""
+    """_consented_keys returns no keys when the config entry has no options attribute."""
 
     def test_no_options_attribute_at_all_returns_none_rather_than_raising(self):
         """A config entry with no `options` attribute yields None, not an AttributeError."""

@@ -187,7 +187,7 @@ class TestRainPointHubConnectivityBinarySensor:
         Pins the reason this is an icon property rather than a class-level
         _attr_icon: a fixed attribute overrides the CONNECTIVITY device
         class's own on/off pair, so the one entity whose job is an
-        at-a-glance health check would read as a false alarm while healthy.
+        at-a-glance health check would look like a false alarm while healthy.
         """
         entity = self._make_with_record(200, {"state": "connected", "changed_at": None, "state_raw": None})
         assert entity.icon == "mdi:cloud-check-variant"
@@ -712,7 +712,7 @@ class TestRainPointHubBroadcastSwitch:
     """Tests for the hub broadcast switch's live read-through and write path."""
 
     def _make(self, param="0|1||", mid=1001, hid=100):
-        """Build the switch over a coordinator whose hub record carries the given param."""
+        """Build the switch over a coordinator whose hub record carries param."""
         coord = _make_coordinator()
         hub_info = _make_hub_info(hid=hid, mid=mid)
         coord.data["hubs"] = [{**hub_info, "param": param}]
@@ -845,7 +845,7 @@ class TestRainPointHubBroadcastButton:
     """Tests for the hub's one-shot time-broadcast button."""
 
     def _make(self, mid=1001, hid=100, device_name="MAC-AABBCC", product_key="pk123"):
-        """Build the button over a coordinator whose hub record carries the given identity."""
+        """Build the button over a coordinator whose hub record carries device_name and product_key."""
         coord = _make_coordinator()
         hub_info = _make_hub_info(hid=hid, mid=mid)
         coord.data["hubs"] = [{**hub_info, "deviceName": device_name, "productKey": product_key}]
@@ -1170,7 +1170,7 @@ class TestHubBroadcastSwitchRealTimeline:
 
     @staticmethod
     def _hub_devices(param):
-        """A getDeviceByHid hub record carrying the given param, no sub-devices."""
+        """A getDeviceByHid hub record carrying param, no sub-devices."""
         return [
             {
                 "mid": 300011,

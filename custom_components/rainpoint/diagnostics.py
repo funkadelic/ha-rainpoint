@@ -22,7 +22,7 @@ than as an unreviewed disclosure.
 `async_redact_data` then runs over the finished structure as a second net for
 the identity fields that are allow-listed deliberately (they are worth seeing
 as present) but must not be readable. It matches on key name only, which is
-exactly why it cannot be the whole story on its own.
+exactly why it cannot be the only safeguard.
 
 The names a user chose are kept, and that is a decision rather than a field
 nobody got to. A dump is read by a person working out which device misbehaved,
@@ -497,8 +497,8 @@ async def async_get_device_diagnostics(hass: HomeAssistant, config_entry: Config
 
     The registry's `name` and `name_by_user` are carried because nothing else in
     either dump ties a record to what the owner sees. The cloud `name` that the
-    hub and sensor sections carry is the vendor's, and on real hardware it reads
-    as the model string.
+    hub and sensor sections carry is the vendor's, and on real hardware it holds
+    the model string.
 
     The device's own DOMAIN identifier is what routes this: a hub row carries a
     `hub_`-prefixed identity and a sub-device row carries its `{hid}_{mid}_{addr}`
@@ -525,7 +525,7 @@ async def async_get_device_diagnostics(hass: HomeAssistant, config_entry: Config
             "kind": None,
             # Home Assistant's own two names, and the only fields in either dump
             # that say what the owner of this device actually calls it. The
-            # cloud's `name` is not that: it reads as the model string on real
+            # cloud's `name` is not that: it holds the model string on real
             # hardware, and a device the user renamed carries the new name here
             # and the old one nowhere. `name_by_user` is null until they rename
             # something, so the pair also says which of the two is on screen.

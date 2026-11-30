@@ -88,7 +88,7 @@ class TestCountryToPhoneCodeMap:
         assert COUNTRY_TO_PHONE_CODE["HU"] == "36"
 
     def test_covers_all_countries(self):
-        """The generated map is comprehensive, not the old ~50-entry curated list."""
+        """The generated map covers every country code, not the old ~50-entry curated list."""
         assert len(COUNTRY_TO_PHONE_CODE) > 200
 
     def test_includes_previously_missing_countries(self):
