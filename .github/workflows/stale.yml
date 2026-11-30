@@ -11,6 +11,11 @@ on:
     - cron: "17 9 * * *"
   workflow_dispatch:
 
+# A manual run during the scheduled one would post its comments twice.
+concurrency:
+  group: stale
+  cancel-in-progress: false
+
 jobs:
   stale:
     runs-on: ubuntu-latest
@@ -23,12 +28,13 @@ jobs:
           days-before-issue-close: 14
           days-before-pr-stale: -1
           days-before-pr-close: -1
+          remove-pr-stale-when-updated: false
           stale-issue-label: stale
           stale-issue-message: >-
             This issue has been waiting on more information for 30 days. It
             will be closed in 14 days unless someone comments. If you can
             still provide what was asked for, please reply here.
           close-issue-message: >-
-            Closing because the information asked for hasn't arrived. Comment
-            with it and the issue can be reopened.
+            Closing because the information asked for hasn't arrived. Reply
+            here with it and a maintainer will reopen the issue.
           close-issue-reason: not_planned
