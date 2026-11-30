@@ -2607,6 +2607,21 @@ class TestOrphanedEntityRecordDescriptorFields:
 
         assert record.hub_paired is False
 
+    def test_hub_paired_none_reads_as_hub_paired(self):
+        """A descriptor carrying hub_paired=None, from an entry collected without the stamp, yields True."""
+        record = _orphaned_entity_record(
+            ENTRY_ID,
+            SENSOR_KEY,
+            self._descriptor(hub_paired=None),
+            leftover=False,
+            orphaned=True,
+            offered_pairs=frozenset(),
+            device_names={},
+            entity_ids=(),
+        )
+
+        assert record.hub_paired is True
+
     def test_hub_paired_defaults_true_when_the_descriptor_omits_it(self):
         """A descriptor with no hub_paired key still yields a record defaulting to True."""
         descriptor = self._descriptor()

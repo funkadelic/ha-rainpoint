@@ -1497,10 +1497,10 @@ def _orphaned_entity_record(
         entity_count=len(offered_pairs),
         missed_polls=LEFTOVER_ROW_DEBOUNCE_UPDATES if leftover else ORPHANED_KEY_DEBOUNCE_POLLS,
         orphaned=orphaned,
-        # Absent from a descriptor written before this key was stamped, and a
-        # missing verdict is not evidence of a Bluetooth pairing, so the default
-        # is the hub-paired reading the card already gave.
-        hub_paired=bool(descriptor.get("hub_paired", True)),
+        # Absent from a descriptor written before this key was stamped, or None
+        # from an entry collected without it; neither is evidence of a Bluetooth
+        # pairing, so only an explicit False reads as unpaired.
+        hub_paired=descriptor.get("hub_paired") is not False,
         leftover=leftover,
         device_name=device_names.get(key),
         hub_device_name=_hub_name_for_sensor_key(key, device_names),
