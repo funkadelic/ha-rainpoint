@@ -1,0 +1,40 @@
+# Closes issues waiting on the reporter. Only issues labeled
+# "status: needs-info" are touched; new-device requests waiting on captures
+# without that label are left alone.
+name: Stale
+
+permissions:
+  issues: write
+
+on:
+  schedule:
+    - cron: "17 9 * * *"
+  workflow_dispatch:
+
+# A manual run during the scheduled one would post its comments twice.
+concurrency:
+  group: stale
+  cancel-in-progress: false
+
+jobs:
+  stale:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/stale@4391f3da665fdf50b6810c1a66712fb9ba21aa93 # v11.0.0
+        with:
+          only-issue-labels: "status: needs-info"
+          days-before-issue-stale: 30
+          days-before-issue-close: 14
+          days-before-pr-stale: -1
+          days-before-pr-close: -1
+          remove-pr-stale-when-updated: false
+          stale-issue-label: stale
+          stale-issue-message: >-
+            This issue has been waiting on more information for 30 days. It
+            will be closed in 14 days unless someone comments. If you can
+            still provide what was asked for, please reply here.
+          close-issue-message: >-
+            Closing because the information asked for hasn't arrived. Reply
+            here with it and a maintainer will reopen the issue.
+          close-issue-reason: not_planned
