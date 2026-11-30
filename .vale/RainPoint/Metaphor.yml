@@ -1,0 +1,36 @@
+# Local copy of Slop.Metaphor, with the tokens that name real things in this
+# codebase removed. Upstream Slop.Metaphor is disabled in .vale.ini so this one
+# runs instead; every other Slop rule still comes from the synced package.
+# Re-copy from .vale/Slop/Metaphor.yml after a `vale sync` that changes it, then
+# remove those tokens again.
+extends: existence
+message: "Metaphor instead of mechanism: '%s'. Say what it does."
+link: https://github.com/Syntaf/vale-llm-slop#slopmetaphor
+level: warning
+ignorecase: true
+nonword: true
+tokens:
+  # --- explanation by analogy ---
+  - '\breads?\s+as\s+(?:the|a|an)\b'
+  - '\bthink\s+of\s+(?:this|it|that|these)\s+as\b'
+  - '\byou\s+can\s+think\s+of\b'
+  - '\bis\s+(?:essentially|basically|effectively|conceptually)\s+(?:a|an|the)\b'
+  - '\bacts?\s+(?:as|like)\s+(?:a|an|the)\b'
+  - '\bbehaves?\s+like\s+(?:a|an|the)\b'
+  - '\bstands?\s+in\s+for\b'
+  - '\bmuch\s+like\s+(?:a|an|the)\b'
+  - '\bakin\s+to\b'
+  - '\banalogous\s+to\b'
+  - '\bthe\s+\w+\s+equivalent\s+of\b'
+  - '\bin\s+the\s+same\s+way\s+that\b'
+
+  # --- borrowed weight: abstract nouns doing a verb's job ---
+  # Each is legitimate in its home domain, so the exclusions matter.
+  - '\bload[-\s]bearing\b(?!\s+(?:wall|walls|beam|beams|column|columns|member|members|structure|capacity))'
+  - '\bgrain[-\s]matched\b'
+  - '\bgrain\s+of\s+(?:truth|salt)\b'
+  - '\b(?:against|with|matched\s+against)\s+the\s+grain\b'
+  - '\bthe\s+shape\s+of\s+the\b'
+  - '\bsurface\s+area\s+of\b'
+  - '\bthe\s+\w+\s+story\b'
+  - '\bfirst[-\s]class\s+(?:citizen|concept|notion)\b'
