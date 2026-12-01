@@ -452,8 +452,10 @@ _IDENTITY_SPECS: dict[str, GenericSensorSpec] = {
         #   from STA_WATER_ZONES b0 instead, so this row's evidence for
         #   HIC801W comes from its capture corpus rather than from a byte the
         #   decoder reads, and the decoder stays independent of this row.
+        # - decode_hic1208w, on the same terms as decode_hic801w: 0x21 while a
+        #   station runs and 0x00 idle in 10 of 10 frames, settled 2026-11-30.
         #
-        # These five paths span RainPoint's framings (the datapoint map, TLV,
+        # These paths span RainPoint's framings (the datapoint map, TLV,
         # the flat marker stream and the structural record walk) and both raw
         # encodings, and masking bit zero is the single reading that
         # satisfies all of them at once. No capture in either corpus
