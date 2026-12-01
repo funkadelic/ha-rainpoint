@@ -22,7 +22,7 @@ A Home Assistant custom integration for RainPoint Smart+ irrigation devices via 
 
 **Setting it up**
 
-- [Installation via HACS](#installation-via-hacs)
+- [Installation via Marketplace or HACS](#installation-via-marketplace-or-hacs)
 - [Configuration](#configuration)
 - [Use a dedicated Home Assistant account (recommended)](#use-a-dedicated-home-assistant-account-recommended)
 
@@ -104,7 +104,7 @@ To get your device added:
 
 ---
 
-## Installation via HACS
+## Installation via Marketplace or HACS
 
 This integration is part of the default HACS store, so no custom repository is needed.
 
