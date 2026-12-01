@@ -126,9 +126,9 @@ Support for a new device, or a fix, sometimes ships as a beta first, so whoever 
 
 On Home Assistant 2026.11 and later:
 
-1. Go to **Settings → Devices & Services → Marketplace** and open the RainPoint Cloud device. Enable its **Pre-release** entity, then turn the switch on.
-2. Go to **Settings → Marketplace** and open **RainPoint Cloud**.
-3. Choose **Install another version** from the three-dot menu, pick the beta, and restart Home Assistant.
+1. Go to **Settings → Marketplace** and open **RainPoint Cloud**.
+2. Choose **Include pre-releases** from the three-dot menu.
+3. Choose **Install another version** from the same menu, pick the beta, and restart Home Assistant.
 
 On older versions with HACS:
 
