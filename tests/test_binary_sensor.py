@@ -1,5 +1,5 @@
 """Tests for the binary_sensor platform setup, the connectivity entity, the push
-connection entity, and the HIC801W per-station watering entities."""
+connection entity, and the HIC801W and HIC1208W per-station watering entities."""
 
 from __future__ import annotations
 
@@ -36,6 +36,8 @@ from tests.payload_samples import (
     RAIN_DETECTOR_WET_PAYLOAD,
     SAMPLE_HIC801W_IDLE_PAYLOAD,
     SAMPLE_HIC801W_STATION3_PAYLOAD,
+    SAMPLE_HIC1208W_IDLE_PAYLOAD,
+    SAMPLE_HIC1208W_ZONE5_PAYLOAD,
 )
 
 _UNSET = object()
@@ -646,6 +648,38 @@ class TestHicStationLateAddTimeline:
         _coordinator, _client, hass, entry, _captured = await self._build_silent_timeline()
         adders = late_adders(hass.data[DOMAIN][entry.entry_id])
         assert any(a.domain == "binary_sensor" for a in adders)
+
+
+class TestHic1208wStationWateringTimeline:
+    """The HIC1208W gets the same eight station sensors, through the real setup sequence."""
+
+    @pytest.mark.asyncio
+    async def test_running_zone_then_idle(self):
+        client = AsyncMock()
+        hub = _hic801w_hub_devices()
+        hub[0]["subDevices"][0].update(model=models.HIC1208W, modelCode=356)
+        client.get_devices_by_hid.return_value = hub
+        client.get_multiple_device_status.return_value = _hic801w_status(payload=SAMPLE_HIC1208W_ZONE5_PAYLOAD)
+
+        entry = MagicMock()
+        entry.entry_id = "e1"
+        entry.data = {CONF_HIDS: [100]}
+        entry.options = {}
+        hass = MagicMock()
+        hass.data = {DOMAIN: {"e1": {}}}
+        coordinator = RainPointCoordinator(hass, client, entry)
+        hass.data[DOMAIN]["e1"]["coordinator"] = coordinator
+        await coordinator.async_config_entry_first_refresh()
+
+        captured = []
+        await async_setup_entry(hass, entry, MagicMock(side_effect=lambda ents, **kw: captured.extend(ents)))
+        stations = [e for e in captured if isinstance(e, RainPointHicStationWateringBinarySensor)]
+        assert len(stations) == 8
+        assert [e._attr_unique_id for e in stations if e.is_on] == ["rainpoint_100_200_1_station5_watering"]
+
+        client.get_multiple_device_status.return_value = _hic801w_status(payload=SAMPLE_HIC1208W_IDLE_PAYLOAD)
+        await coordinator.async_refresh()
+        assert all(e.is_on is False for e in stations)
 
 
 # ---------------------------------------------------------------------------
