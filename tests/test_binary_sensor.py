@@ -1,5 +1,5 @@
 """Tests for the binary_sensor platform setup, the connectivity entity, the push
-connection entity, and the HIC801W per-station watering entities."""
+connection entity, and the HIC801W and HIC1208W per-station watering entities."""
 
 from __future__ import annotations
 

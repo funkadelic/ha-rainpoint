@@ -180,10 +180,14 @@ def _build_rain_detector_entities(coordinator: RainPointCoordinator, key: str, i
     return [RainPointRainDetectedBinarySensor(coordinator, key, info, base_slug)]
 
 
+# Listed by model, not family: the station count below is fixed at eight.
+_EIGHT_STATION_CONTROLLERS = frozenset({models.HIC801W, models.HIC1208W})
+
+
 def _build_hic801w_station_entities(coordinator: RainPointCoordinator, key: str, info: dict) -> list:
     """Return the eight station-watering entities for one station-controller sensor key.
 
-    Covers every station-controller model (HIC801W, HIC1208W). Returns [] for
+    Covers the eight-station controllers (HIC801W, HIC1208W). Returns [] for
     any other model, and [] for a silent entry. The silent
     guard is not decorative: eight entities on a device that has never
     reported would read available-shaped with no state, the "looks wired up
@@ -199,9 +203,7 @@ def _build_hic801w_station_entities(coordinator: RainPointCoordinator, key: str,
     per-station enumeration to derive from, and variant 279 declares
     portNumber 8.
     """
-    model = info.get("model")
-    spec = models.MODELS.get(model) if model is not None else None
-    if spec is None or spec.family is not models.Family.STATION_CONTROLLER:
+    if info.get("model") not in _EIGHT_STATION_CONTROLLERS:
         return []
     if (info.get("data") or {}).get("type") == SILENT_DATA_TYPE:
         return []
