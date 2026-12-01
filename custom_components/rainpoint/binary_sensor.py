@@ -199,7 +199,8 @@ def _build_hic801w_station_entities(coordinator: RainPointCoordinator, key: str,
     per-station enumeration to derive from, and variant 279 declares
     portNumber 8.
     """
-    spec = models.MODELS.get(info.get("model"))
+    model = info.get("model")
+    spec = models.MODELS.get(model) if model is not None else None
     if spec is None or spec.family is not models.Family.STATION_CONTROLLER:
         return []
     if (info.get("data") or {}).get("type") == SILENT_DATA_TYPE:
