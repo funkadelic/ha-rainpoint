@@ -181,9 +181,10 @@ def _build_rain_detector_entities(coordinator: RainPointCoordinator, key: str, i
 
 
 def _build_hic801w_station_entities(coordinator: RainPointCoordinator, key: str, info: dict) -> list:
-    """Return the eight station-watering entities for one HIC801W sensor key.
+    """Return the eight station-watering entities for one station-controller sensor key.
 
-    Returns [] for any other model, and [] for a silent entry. The silent
+    Covers every station-controller model (HIC801W, HIC1208W). Returns [] for
+    any other model, and [] for a silent entry. The silent
     guard is not decorative: eight entities on a device that has never
     reported would read available-shaped with no state, the "looks wired up
     while reading nothing" outcome the sensor platform's own guard
@@ -198,7 +199,8 @@ def _build_hic801w_station_entities(coordinator: RainPointCoordinator, key: str,
     per-station enumeration to derive from, and variant 279 declares
     portNumber 8.
     """
-    if info.get("model") != models.HIC801W:
+    spec = models.MODELS.get(info.get("model"))
+    if spec is None or spec.family is not models.Family.STATION_CONTROLLER:
         return []
     if (info.get("data") or {}).get("type") == SILENT_DATA_TYPE:
         return []
