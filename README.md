@@ -127,8 +127,10 @@ Support for a new device, or a fix, sometimes ships as a beta first, so whoever 
 On Home Assistant 2026.11 and later:
 
 1. Go to **Settings → Marketplace** and open **RainPoint Cloud**.
-2. Choose **Include pre-releases** from the three-dot menu.
-3. Choose **Install another version** from the same menu, pick the beta, and restart Home Assistant.
+2. Choose **Install another version** from the three-dot menu.
+3. In the **Version** list, pick the version marked **Pre-release**, install it, and restart Home Assistant.
+
+The Marketplace leaves betas out of its update checks. If you want it to offer them, choose **Include pre-releases** from the same menu.
 
 On older versions with HACS:
 
