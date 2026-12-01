@@ -2,6 +2,23 @@
 
 All notable changes to the RainPoint Cloud integration will be documented in this file.
 
+## [1.28.0](https://github.com/funkadelic/ha-rainpoint/compare/v1.27.3...v1.28.0) (2026-12-01)
+
+
+### Added
+
+* show which HIC1208W station is watering ([#361](https://github.com/funkadelic/ha-rainpoint/issues/361)) ([065ca12](https://github.com/funkadelic/ha-rainpoint/commit/065ca1232d305f3e494fae5b7387af66de647273))
+
+
+### Fixed
+
+* **deps:** bump aiorainpoint to 1.0.0 ([#358](https://github.com/funkadelic/ha-rainpoint/issues/358)) ([70f9be3](https://github.com/funkadelic/ha-rainpoint/commit/70f9be3a41c8b20c0299a0a5d155a73444afc7fe))
+
+
+### Other Changes
+
+* bump the actions group with 3 updates ([#359](https://github.com/funkadelic/ha-rainpoint/issues/359)) ([c2ba99a](https://github.com/funkadelic/ha-rainpoint/commit/c2ba99a2c6fb06d5b084662018fa371b679d5758))
+
 ## [1.27.3](https://github.com/funkadelic/ha-rainpoint/compare/v1.27.2...v1.27.3) (2026-11-30)
 
 ### What's new
