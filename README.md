@@ -112,7 +112,7 @@ The quickest way in is the button at the top of this page, which opens RainPoint
 
 To do it by hand instead:
 
-1. In Home Assistant, open **HACS** from the sidebar (renamed **Marketplace** in Home Assistant 2026.11 and later).
+1. In Home Assistant, open **HACS** from the sidebar (on Home Assistant 2026.11 and later, go to **Settings → Marketplace** instead).
 2. Search for **RainPoint Cloud** and open it.
 3. Click **Download** to install it.
 4. Restart Home Assistant.
@@ -124,7 +124,7 @@ When Home Assistant loads the integration it downloads one extra package, `aiora
 
 Support for a new device, or a fix, sometimes ships as a beta first, so whoever reported it can confirm it works before it reaches everyone.
 
-1. In Home Assistant, open **HACS** from the sidebar (renamed **Marketplace** in Home Assistant 2026.11 and later) and open **RainPoint Cloud**.
+1. In Home Assistant, open **HACS** from the sidebar (on Home Assistant 2026.11 and later, go to **Settings → Marketplace** instead) and open **RainPoint Cloud**.
 2. Choose **Redownload** from the three-dot menu, then expand **Need a different version?**.
 3. In the **Release** dropdown, pick the version tagged **pre-release**, click **Download**, and restart Home Assistant.
 
