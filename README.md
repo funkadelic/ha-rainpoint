@@ -108,7 +108,7 @@ To get your device added:
 
 This integration is listed in the Marketplace (the default HACS store on older Home Assistant), so no custom repository is needed.
 
-The quickest way in is the button at the top of this page, which opens RainPoint Cloud in HACS on your own Home Assistant. From there, click **Download** (**Install** in Marketplace), restart Home Assistant, then go to **Settings → Devices & Services → Add Integration** and search for **RainPoint Cloud**.
+The quickest way in is the button at the top of this page, which opens RainPoint Cloud in the Marketplace (or HACS) on your own Home Assistant. From there, click **Download** (**Install** in Marketplace), restart Home Assistant, then go to **Settings → Devices & Services → Add Integration** and search for **RainPoint Cloud**.
 
 To do it by hand instead:
 
