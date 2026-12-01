@@ -4,6 +4,18 @@ All notable changes to the RainPoint Cloud integration will be documented in thi
 
 ## [1.28.0](https://github.com/funkadelic/ha-rainpoint/compare/v1.27.3...v1.28.0) (2026-12-01)
 
+### What's new
+
+**HIC1208W station controller support (read-only)**
+
+The HIC1208W 8-station irrigation controller now shows up in Home Assistant. It shows the station that is watering, how long the run is set for, when it ends, and which stations a program includes and has finished. Each station also gets its own watering sensor. You can't start or stop stations from Home Assistant yet.
+
+### Thanks
+
+Thanks to **@Mdb-92** for capturing the HIC1208W's reports for every zone and for a two-zone program. This support was built from those captures.
+
+As always, if your device is missing support, please [submit a ticket](https://github.com/funkadelic/ha-rainpoint/issues/new?template=new_device.yml) so that it can be added.
+
 
 ### Added
 
