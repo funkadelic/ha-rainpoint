@@ -22,7 +22,7 @@ A Home Assistant custom integration for RainPoint Smart+ irrigation devices via 
 
 **Setting it up**
 
-- [Installation via HACS](#installation-via-hacs)
+- [Installation via Marketplace or HACS](#installation-via-marketplace-or-hacs)
 - [Configuration](#configuration)
 - [Use a dedicated Home Assistant account (recommended)](#use-a-dedicated-home-assistant-account-recommended)
 
@@ -104,17 +104,17 @@ To get your device added:
 
 ---
 
-## Installation via HACS
+## Installation via Marketplace or HACS
 
-This integration is part of the default HACS store, so no custom repository is needed.
+This integration is listed in the Marketplace (the default HACS store on older Home Assistant), so no custom repository is needed.
 
-The quickest way in is the button at the top of this page, which opens RainPoint Cloud in HACS on your own Home Assistant. From there, click **Download**, restart Home Assistant, then go to **Settings → Devices & Services → Add Integration** and search for **RainPoint Cloud**.
+The quickest way in is the button at the top of this page, which opens RainPoint Cloud in the Marketplace (or HACS) on your own Home Assistant. From there, click **Download** (**Install** in Marketplace), restart Home Assistant, then go to **Settings → Devices & Services → Add Integration** and search for **RainPoint Cloud**.
 
 To do it by hand instead:
 
-1. In Home Assistant, open **HACS** from the sidebar.
+1. In Home Assistant, open **HACS** from the sidebar (on Home Assistant 2026.11 and later, go to **Settings → Marketplace** instead).
 2. Search for **RainPoint Cloud** and open it.
-3. Click **Download** to install it.
+3. Click **Download** (**Install** in Marketplace) to install it.
 4. Restart Home Assistant.
 5. Go to **Settings → Devices & Services → Add Integration** and search for **RainPoint Cloud**.
 
@@ -123,6 +123,16 @@ When Home Assistant loads the integration it downloads one extra package, `aiora
 ### Installing a beta build
 
 Support for a new device, or a fix, sometimes ships as a beta first, so whoever reported it can confirm it works before it reaches everyone.
+
+On Home Assistant 2026.11 and later:
+
+1. Go to **Settings → Marketplace** and open **RainPoint Cloud**.
+2. Choose **Install another version** from the three-dot menu.
+3. In the **Version** list, pick the version marked **Pre-release**, install it, and restart Home Assistant.
+
+The Marketplace leaves betas out of its update checks. If you want it to offer them, choose **Include pre-releases** from the same menu.
+
+On older versions with HACS:
 
 1. In Home Assistant, open **HACS** from the sidebar and open **RainPoint Cloud**.
 2. Choose **Redownload** from the three-dot menu, then expand **Need a different version?**.
