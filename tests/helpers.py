@@ -309,6 +309,6 @@ def hic_hub_devices(mid=200, addr=1):
     ]
 
 
-def hic_status(mid=200, payload=SAMPLE_HIC801W_STATION3_PAYLOAD):
+def hic_status(mid=200, payload=SAMPLE_HIC801W_STATION3_PAYLOAD, addr=1):
     """A multipleDeviceStatus poll reporting payload as its HIC801W frame."""
-    return [{"mid": mid, "subDeviceStatus": [{"id": "D01", "value": payload, "time": 1785420002247}]}]
+    return [{"mid": mid, "subDeviceStatus": [{"id": f"D{addr:02d}", "value": payload, "time": 1785420002247}]}]
