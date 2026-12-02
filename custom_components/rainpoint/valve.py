@@ -734,7 +734,7 @@ class RainPointHicStationValveEntity(CoordinatorEntity[RainPointCoordinator], Va
             return max(1, round(int(kwargs["duration"]) / 60))
         return self._get_configured_duration_minutes()
 
-    def _apply_response_state(self, raw_state: str | None) -> None:
+    def _apply_response_state(self, raw_state: str | None) -> bool:
         """Decode the command's own response frame straight into coordinator data.
 
         controlWorkMode answers with the controller's post-command status
@@ -746,23 +746,25 @@ class RainPointHicStationValveEntity(CoordinatorEntity[RainPointCoordinator], Va
 
         A frame that did not parse is dropped rather than written: writing it
         would replace a good reading with an empty one and blank all eight
-        stations on a command that may well have worked.
+        stations on a command that may well have worked. Returns whether the
+        frame was applied.
         """
         if not raw_state:
-            return
+            return False
         try:
             decoded = models.MODELS[self._sensor_info["model"]].decoder(raw_state)
         except ValueError:
-            return
+            return False
         current = dict(self.coordinator.data)
         sensors = dict(current.get("sensors", {}))
         if self._sensor_key not in sensors:
-            return
+            return False
         entry = dict(sensors[self._sensor_key])
         entry["data"] = decoded
         sensors[self._sensor_key] = entry
         current["sensors"] = sensors
         self.coordinator.async_set_updated_data(current)
+        return True
 
     def _record_successful_command(self) -> None:
         """Tell the coordinator this controller has command-fresh state.
@@ -774,6 +776,17 @@ class RainPointHicStationValveEntity(CoordinatorEntity[RainPointCoordinator], Va
         moment attributable to the station that caused it.
         """
         self.coordinator.record_valve_command(self._sensor_key, self._station_num)
+
+    def _settle_command(self, response_state: str | None) -> None:
+        """Apply the command's response, then protect it, or drop protection if nothing was applied.
+
+        An unapplied response leaves the record from an earlier command in place, and
+        protecting that record would let it outrank a newer poll.
+        """
+        if self._apply_response_state(response_state):
+            self._record_successful_command()
+        else:
+            self.coordinator.forget_valve_commands(self._sensor_key)
 
     # ------------------------------------------------------------------
     async def async_open_valve(self, **kwargs: Any) -> None:
@@ -803,8 +816,7 @@ class RainPointHicStationValveEntity(CoordinatorEntity[RainPointCoordinator], Va
             mode=1,
             duration=minutes,
         )
-        self._record_successful_command()
-        self._apply_response_state(response_state)
+        self._settle_command(response_state)
 
     async def async_close_valve(self, **kwargs: Any) -> None:
         """Stop this station."""
@@ -831,5 +843,4 @@ class RainPointHicStationValveEntity(CoordinatorEntity[RainPointCoordinator], Va
             mode=0,
             duration=0,
         )
-        self._record_successful_command()
-        self._apply_response_state(response_state)
+        self._settle_command(response_state)
