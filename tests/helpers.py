@@ -19,7 +19,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.rainpoint.const import DOMAIN, HUB_IDENTIFIER_PREFIX
 from custom_components.rainpoint.coordinator import decode_error_marker
-from tests.payload_samples import SAMPLE_HTV210B_TLV_PAYLOAD
+from tests.payload_samples import SAMPLE_HIC801W_STATION3_PAYLOAD, SAMPLE_HTV210B_TLV_PAYLOAD
 
 _SENTINEL = object()
 
@@ -285,3 +285,30 @@ def registered_parent_id(platform, info):
     """Register info the way Home Assistant's entity platform does and return its via_device_id."""
     registry = dr.async_get(platform.hass)
     return registry.async_get_or_create(config_entry_id=platform.config_entry.entry_id, **info).via_device_id
+
+
+def hic_hub_devices(mid=200, addr=1):
+    """A getDeviceByHid hub record carrying one HIC801W sub-device."""
+    return [
+        {
+            "mid": mid,
+            "name": "Hub A",
+            "deviceName": "d",
+            "productKey": "pk",
+            "homeName": "H",
+            "subDevices": [
+                {
+                    "addr": addr,
+                    "name": "Irrigation Controller",
+                    "model": models.HIC801W,
+                    "modelCode": 279,
+                    "softVer": "1.1.1026",
+                }
+            ],
+        }
+    ]
+
+
+def hic_status(mid=200, payload=SAMPLE_HIC801W_STATION3_PAYLOAD):
+    """A multipleDeviceStatus poll reporting payload as its HIC801W frame."""
+    return [{"mid": mid, "subDeviceStatus": [{"id": "D01", "value": payload, "time": 1785420002247}]}]

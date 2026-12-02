@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from aiorainpoint import decode_hic801w, encode_dp_duration_param, models
@@ -30,6 +30,8 @@ from custom_components.rainpoint.valve import (
 )
 from tests.helpers import (
     decode_hic801w_as_stored,
+    hic_hub_devices,
+    hic_status,
     htv210b_hub_devices,
     htv210b_silent_status,
     htv210b_status,
@@ -47,6 +49,9 @@ from tests.payload_samples import (
     SAMPLE_HIC801W_COMMAND_RESPONSE_STOP,
     SAMPLE_HIC801W_IDLE_PAYLOAD,
     SAMPLE_HIC801W_STATION3_PAYLOAD,
+    SAMPLE_HIC1208W_IDLE_PAYLOAD,
+    SAMPLE_HIC1208W_ZONE1_PAYLOAD,
+    SAMPLE_HIC1208W_ZONE5_PAYLOAD,
     SAMPLE_HTP115_IDLE_PAYLOAD,
     SAMPLE_HTP160_IDLE_PAYLOAD,
     SAMPLE_HTV145_OPEN_PAYLOAD,
@@ -2592,3 +2597,76 @@ class TestHicStationValveResponseHandling:
         valve._apply_response_state(SAMPLE_HIC801W_COMMAND_RESPONSE_START_STATION1)
         updated = valve.coordinator.async_set_updated_data.call_args.args[0]
         assert updated["sensors"] is not original_sensors
+
+
+class TestHic1208wStationControlTimeline:
+    """The HIC1208W gets the HIC801W's station valves, driven through the real setup sequence."""
+
+    @pytest.mark.asyncio
+    async def test_open_and_close_a_station(self):
+        from custom_components.rainpoint.const import CONF_HIDS, DOMAIN
+        from custom_components.rainpoint.coordinator import RainPointCoordinator
+        from custom_components.rainpoint.valve import async_setup_entry
+
+        client = AsyncMock()
+        hub = hic_hub_devices()
+        hub[0]["subDevices"][0].update(model=models.HIC1208W, modelCode=356)
+        client.get_devices_by_hid.return_value = hub
+        client.get_multiple_device_status.return_value = hic_status(payload=SAMPLE_HIC1208W_ZONE5_PAYLOAD)
+
+        entry = MagicMock()
+        entry.entry_id = "e1"
+        entry.data = {CONF_HIDS: [100]}
+        entry.options = {}
+        hass = MagicMock()
+        hass.data = {DOMAIN: {"e1": {}}}
+        coordinator = RainPointCoordinator(hass, client, entry)
+        hass.data[DOMAIN]["e1"]["coordinator"] = coordinator
+        await coordinator.async_config_entry_first_refresh()
+
+        captured = []
+        await async_setup_entry(hass, entry, MagicMock(side_effect=lambda ents, **kw: captured.extend(ents)))
+        stations = [e for e in captured if isinstance(e, RainPointHicStationValveEntity)]
+        assert len(stations) == 8
+        assert [e._station_num for e in stations if e.is_closed is False] == [5]
+
+        from custom_components.rainpoint.number import RainPointHicStationDurationNumber, async_setup_entry as number_setup_entry
+
+        numbers = []
+        await number_setup_entry(hass, entry, MagicMock(side_effect=lambda ents, **kw: numbers.extend(ents)))
+        durations = [n for n in numbers if isinstance(n, RainPointHicStationDurationNumber)]
+        assert [n._attr_unique_id for n in durations] == [f"{v._attr_unique_id}_duration" for v in stations]
+
+        station1 = stations[0]
+        station1.hass = hass
+        client.control_work_mode.return_value = SAMPLE_HIC1208W_ZONE1_PAYLOAD
+        with patch("custom_components.rainpoint.valve._duration_number_value", return_value=10.0) as lookup:
+            await station1.async_open_valve()
+        assert lookup.call_args.args[1] == f"{station1._attr_unique_id}_duration"
+        assert client.control_work_mode.call_args.kwargs == {
+            "mid": 200,
+            "addr": 1,
+            "device_name": "d",
+            "product_key": "pk",
+            "port": 1,
+            "mode": 1,
+            "duration": 10,
+        }
+        assert [e._station_num for e in stations if e.is_closed is False] == [1]
+
+        # The next poll still carries the pre-command frame; the command's state must survive it.
+        await coordinator.async_refresh()
+        assert [e._station_num for e in stations if e.is_closed is False] == [1]
+
+        client.control_work_mode.return_value = SAMPLE_HIC1208W_IDLE_PAYLOAD
+        await station1.async_close_valve()
+        assert client.control_work_mode.call_args.kwargs == {
+            "mid": 200,
+            "addr": 1,
+            "device_name": "d",
+            "product_key": "pk",
+            "port": 1,
+            "mode": 0,
+            "duration": 0,
+        }
+        assert all(e.is_closed is True for e in stations)
