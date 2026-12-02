@@ -2518,12 +2518,25 @@ class TestHicStationValveControl:
     async def test_a_start_records_the_command_against_its_own_station(self):
         """The command is recorded against the station that caused it."""
         valve = _make_station_valve(station_num=4)
-        valve.coordinator._client.control_work_mode = AsyncMock(return_value=None)
+        valve.coordinator._client.control_work_mode = AsyncMock(return_value=SAMPLE_HIC801W_COMMAND_RESPONSE_START_STATION1)
         valve._get_configured_duration_minutes = MagicMock(return_value=2)
 
         await valve.async_open_valve()
 
         valve.coordinator.record_valve_command.assert_called_once_with("100_200_3", 4)
+        valve.coordinator.forget_valve_commands.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_an_unapplied_response_drops_protection_instead(self):
+        """A command whose response was not applied records nothing and forgets earlier commands."""
+        valve = _make_station_valve(station_num=4)
+        valve.coordinator._client.control_work_mode = AsyncMock(return_value=None)
+        valve._get_configured_duration_minutes = MagicMock(return_value=2)
+
+        await valve.async_open_valve()
+
+        valve.coordinator.record_valve_command.assert_not_called()
+        valve.coordinator.forget_valve_commands.assert_called_once_with("100_200_3")
 
     @pytest.mark.asyncio
     async def test_a_start_applies_the_response_frame_without_waiting_for_a_poll(self):
@@ -2670,3 +2683,10 @@ class TestHic1208wStationControlTimeline:
             "duration": 0,
         }
         assert all(e.is_closed is True for e in stations)
+
+        # A later command whose response is not applied must not leave the
+        # earlier command's record protected against the next poll.
+        client.control_work_mode.return_value = None
+        await stations[1].async_open_valve(duration=600)
+        await coordinator.async_refresh()
+        assert [e._station_num for e in stations if e.is_closed is False] == [5]

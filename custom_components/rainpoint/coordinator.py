@@ -1006,6 +1006,11 @@ class RainPointCoordinator(DataUpdateCoordinator):
         self._last_valve_command_at[(sensor_key, zone_num)] = command_dt
         return command_dt
 
+    def forget_valve_commands(self, sensor_key: str) -> None:
+        """Drop every recorded command for a key, so no earlier command protects its record."""
+        for key in [k for k in self._last_valve_command_at if k[0] == sensor_key]:
+            del self._last_valve_command_at[key]
+
     def knows_hub_mid(self, mid: int) -> bool:
         """Return whether the last poll discovered a hub with this mid.
 
