@@ -4,7 +4,6 @@ import logging
 from typing import Any
 
 from aiorainpoint import (
-    decode_hic801w,
     decode_htv210b_dp_state,
     encode_dp_duration_param,
     models,
@@ -23,6 +22,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from .const import (
     CONF_GENERIC_CONTROL_ENABLED,
     DOMAIN,
+    EIGHT_STATION_CONTROLLERS,
     HIC801W_STATION_COUNT,
     VALVE_MODELS,
 )
@@ -121,7 +121,7 @@ def _build_trusted_valve_entities(coordinator: RainPointCoordinator, key: str, i
 
 
 def _build_hic801w_station_valves(coordinator: RainPointCoordinator, key: str, info: dict) -> list:
-    """Return the eight station valves for one HIC801W sensor key, or [].
+    """Return the eight station valves for one HIC801W or HIC1208W key, or [].
 
     Kept out of _build_trusted_valve_entities rather than folded into it: that
     function is the zone-shaped path, gated on VALVE_MODELS and driven by the
@@ -137,7 +137,7 @@ def _build_hic801w_station_valves(coordinator: RainPointCoordinator, key: str, i
     a poll that built nothing and offers all eight on the poll the controller
     starts reporting.
     """
-    if info.get("model") != models.HIC801W:
+    if info.get("model") not in EIGHT_STATION_CONTROLLERS:
         return []
     if (info.get("data") or {}).get("type") == SILENT_DATA_TYPE:
         return []
@@ -145,7 +145,7 @@ def _build_hic801w_station_valves(coordinator: RainPointCoordinator, key: str, i
     built: list = []
     for station_num in range(1, HIC801W_STATION_COUNT + 1):
         built.append(RainPointHicStationValveEntity(coordinator, key, info, station_num))
-        _LOGGER.debug("Creating HIC801W station valve entity: key=%s station=%s", key, station_num)
+        _LOGGER.debug("Creating %s station valve entity: key=%s station=%s", info.get("model"), key, station_num)
     return built
 
 
@@ -532,7 +532,7 @@ class RainPointDpValveEntity(RainPointValveEntity):
 
 
 class RainPointHicStationValveEntity(CoordinatorEntity[RainPointCoordinator], ValveEntity):
-    """One station on an HIC801W 8-station irrigation controller.
+    """One station on an eight-station irrigation controller (HIC801W, HIC1208W).
 
     A sibling of RainPointValveEntity rather than a subclass of it, and the
     reason is the data shape rather than taste. Every inherited member of that
@@ -751,7 +751,7 @@ class RainPointHicStationValveEntity(CoordinatorEntity[RainPointCoordinator], Va
         if not raw_state:
             return
         try:
-            decoded = decode_hic801w(raw_state)
+            decoded = models.MODELS[self._sensor_info["model"]].decoder(raw_state)
         except ValueError:
             return
         current = dict(self.coordinator.data)
@@ -785,7 +785,8 @@ class RainPointHicStationValveEntity(CoordinatorEntity[RainPointCoordinator], Va
         product_key = self._sensor_info.get("product_key") or ""
 
         _LOGGER.debug(
-            "Starting HIC801W station mid=%s addr=%s station=%s duration=%s minutes",
+            "Starting %s station mid=%s addr=%s station=%s duration=%s minutes",
+            self._sensor_info.get("model"),
             mid,
             addr,
             self._station_num,
@@ -813,7 +814,8 @@ class RainPointHicStationValveEntity(CoordinatorEntity[RainPointCoordinator], Va
         product_key = self._sensor_info.get("product_key") or ""
 
         _LOGGER.debug(
-            "Stopping HIC801W station mid=%s addr=%s station=%s",
+            "Stopping %s station mid=%s addr=%s station=%s",
+            self._sensor_info.get("model"),
             mid,
             addr,
             self._station_num,

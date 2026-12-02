@@ -220,6 +220,12 @@ PUSH_HUB_IDENTITY_ISSUE_ID = "push_hub_identity_unresolved"
 # sibling controller with a different station count arrives.
 HIC801W_STATION_COUNT = 8
 
+# The eight-station controllers whose decoders emit the same record shape and
+# whose station valves use the HIC801W command encoding (unproven on the
+# HIC1208W, whose aiorainpoint row stays read-only until hardware confirms it).
+# Listed by model, not family, because the station count is fixed.
+EIGHT_STATION_CONTROLLERS = frozenset({models.HIC801W, models.HIC1208W})
+
 # Membership here enrols a model in three things at once: valve.py and
 # number.py build its entities, and coordinator.py's
 # _preserve_recent_valve_command_state protects its command-versus-poll
