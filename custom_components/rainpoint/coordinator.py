@@ -26,6 +26,7 @@ from homeassistant.helpers.update_coordinator import (
 from .const import (
     CONF_HIDS,
     DEFAULT_SCAN_INTERVAL,
+    EIGHT_STATION_CONTROLLERS,
     ISSUE_URL,
     VALVE_MODELS,
     debug_with_version,
@@ -1005,6 +1006,11 @@ class RainPointCoordinator(DataUpdateCoordinator):
         self._last_valve_command_at[(sensor_key, zone_num)] = command_dt
         return command_dt
 
+    def forget_valve_commands(self, sensor_key: str) -> None:
+        """Drop every recorded command for a key, so no earlier command protects its record."""
+        for key in [k for k in self._last_valve_command_at if k[0] == sensor_key]:
+            del self._last_valve_command_at[key]
+
     def knows_hub_mid(self, mid: int) -> bool:
         """Return whether the last poll discovered a hub with this mid.
 
@@ -1791,7 +1797,7 @@ class RainPointCoordinator(DataUpdateCoordinator):
         # would fall straight through for it, and what has to be preserved is
         # a different thing: one aggregate record rather than a mapping of
         # independently-commanded zones.
-        if model == models.HIC801W:
+        if model in EIGHT_STATION_CONTROLLERS:
             # Class-level dispatch, not self._..., matching every other
             # extracted helper in this module: parts of the test suite drive
             # these bodies with `self` faked as a SimpleNamespace, which
@@ -1842,7 +1848,7 @@ class RainPointCoordinator(DataUpdateCoordinator):
         decoded: dict | None,
         status_entry: dict,
     ) -> dict | None:
-        """Keep an HIC801W's command-fresh record when a cloud poll is stale.
+        """Keep an eight-station controller's command-fresh record when a cloud poll is stale.
 
         The station-shaped counterpart to the zone walk above, and it
         preserves the record whole rather than per station. The controller

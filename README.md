@@ -67,14 +67,14 @@ This integration supports RainPoint Smart+ device families, including:
 | CO2 / env sensors | HCS0530THO | CO2, temperature, humidity |
 | Flow meters | HCS008FRF* | Live flow rate, water used and run length for the current and last run, water used today and in total, battery low, signal strength |
 | Bluetooth valves | HTV210B* (hub-paired) | Battery low, signal strength, per-zone open/closed state, per-zone open/close control and run duration, transmission power |
-| Irrigation controllers | HIC801W* | Valve per station, duration number per station, current watering station, a watering sensor per station, current run length and end time, program stations and stations completed |
+| Irrigation controllers | HIC801W*, HIC1208W | Valve per station, duration number per station, current watering station, a watering sensor per station, current run length and end time, program stations and stations completed |
 
 \* A model marked with an asterisk has been validated against the hardware itself, by one of three routes: on the maintainer's own devices, by an owner who ran the release and confirmed the readings and controls matched what the device was doing, or by an owner whose diagnostics file let a decoded reading be checked against the value the RainPoint app showed for the same device. Every other model is supported from captured payloads alone, which is enough to decode a reading but not to confirm it against the hardware.
 
 **Model notes**
 
 - **HTV210B**: reports only while paired through a hub. Over Bluetooth alone it shows as a not-reporting device, with no valve entity.
-- **HIC801W**: start and stop any of its eight stations. It runs one station at a time and decides that itself. Run lengths are whole minutes.
+- **HIC801W, HIC1208W**: start and stop any of their eight stations. Each runs one station at a time and decides that itself. Run lengths are whole minutes. HIC1208W control is not yet confirmed on the hardware.
 - **HCS044FRF**: a wet/dry rain sensor with no rainfall totals.
 - **HCS008FRF**: reports in liters. Point the water dashboard at the lifetime total. The current-run readings show zero between runs.
 
@@ -187,10 +187,10 @@ For each device the coordinator discovers, the integration creates:
 | **Raw Payload** | Diagnostic, disabled by default. Shows the raw hex data from the API. |
 | **Catalog Readings** | Diagnostic, disabled by default, supported models only. Lists every reading RainPoint says the model can send and which ones the latest report contained. |
 | **Not Reporting** | Diagnostic. Created instead of the entities above when a device returns no readings at all. |
-| **Station watering** | One binary sensor per HIC801W station, on while that station is watering. |
+| **Station watering** | One binary sensor per HIC801W or HIC1208W station, on while that station is watering. |
 | **Rain Detected** | One binary sensor per HCS044FRF, on while the sensor is wet. |
 | **Battery Low** | One binary sensor per device that reports a battery condition, on while its cells are low. The temperature/humidity and CO2 sensors report no battery condition, so they get none. This replaces the old battery percentage entities under a new ID, so repoint any automation that used one. |
-| **Valve** | One per zone on the listed valve models (including a hub-paired HTV210B) and one per HIC801W station. |
+| **Valve** | One per zone on the listed valve models (including a hub-paired HTV210B) and one per HIC801W or HIC1208W station. |
 | **Run duration** | One number per zone or station, 1 to 60 minutes, applied to the next run. A change made while that zone is watering is refused. |
 | **RSSI, Firmware Version** | Hub diagnostic sensors. |
 | **Last Data Change** | Hub diagnostic. Moves only when readings change or the device restarts, so a steady timestamp does not mean the device is offline. Called **Last Updated** before 1.21.0. |

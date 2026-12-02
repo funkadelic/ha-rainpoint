@@ -3,7 +3,6 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from aiorainpoint import models
 from homeassistant.components.number import NumberEntity, NumberMode
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import UnitOfTime
@@ -17,6 +16,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from .const import (
     CONF_GENERIC_CONTROL_ENABLED,
     DOMAIN,
+    EIGHT_STATION_CONTROLLERS,
     GENERIC_CONTROL_DURATION_SUFFIX,
     GENERIC_CONTROL_MARKER_ICON,
     GENERIC_CONTROL_UNIQUE_ID_MARKER,
@@ -519,7 +519,7 @@ class RainPointGenericZoneDurationNumber(_RainPointDurationNumberBase):
 
 
 def _build_hic801w_station_durations(coordinator: RainPointCoordinator, sensor_key: str, sensor_info: dict) -> list:
-    """Return the eight station duration setpoints for one HIC801W key, or [].
+    """Return the eight station duration setpoints for one HIC801W or HIC1208W key, or [].
 
     The companion set to valve.py's own station factory, and gated
     identically: dispatched on the model rather than on VALVE_MODELS, because
@@ -531,7 +531,7 @@ def _build_hic801w_station_durations(coordinator: RainPointCoordinator, sensor_k
     counting to HIC801W_STATION_COUNT, which is why that lives in const.py
     rather than as a literal in either file.
     """
-    if sensor_info.get("model") != models.HIC801W:
+    if sensor_info.get("model") not in EIGHT_STATION_CONTROLLERS:
         return []
     if (sensor_info.get("data") or {}).get("type") == SILENT_DATA_TYPE:
         return []
@@ -539,12 +539,12 @@ def _build_hic801w_station_durations(coordinator: RainPointCoordinator, sensor_k
     built: list = []
     for station_num in range(1, HIC801W_STATION_COUNT + 1):
         built.append(RainPointHicStationDurationNumber(coordinator, sensor_key, sensor_info, station_num))
-        _LOGGER.debug("Creating HIC801W station duration entity: key=%s station=%s", sensor_key, station_num)
+        _LOGGER.debug("Creating %s station duration entity: key=%s station=%s", sensor_info.get("model"), sensor_key, station_num)
     return built
 
 
 class RainPointHicStationDurationNumber(_RainPointDurationNumberBase):
-    """Configurable run duration (in minutes) for one HIC801W station.
+    """Configurable run duration (in minutes) for one HIC801W or HIC1208W station.
 
     The value is restored across a restart by RestoreEntity. When a station
     valve is opened with no explicit duration in the service call,
