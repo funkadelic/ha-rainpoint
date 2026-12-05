@@ -2,6 +2,14 @@
 
 All notable changes to the RainPoint Cloud integration will be documented in this file.
 
+## [1.28.1](https://github.com/funkadelic/ha-rainpoint/compare/v1.28.0...v1.28.1) (2026-12-05)
+
+
+### Other Changes
+
+* note the HACS sidebar rename to Marketplace ([#362](https://github.com/funkadelic/ha-rainpoint/issues/362)) ([8242f9e](https://github.com/funkadelic/ha-rainpoint/commit/8242f9e0b08eda0843a794fa7262b4bb85c08485))
+* run the labeler on pull_request ([#366](https://github.com/funkadelic/ha-rainpoint/issues/366)) ([66e0830](https://github.com/funkadelic/ha-rainpoint/commit/66e083081581c4f92dc8284a75b043ccd57e40c0))
+
 ## [1.28.0](https://github.com/funkadelic/ha-rainpoint/compare/v1.27.3...v1.28.0) (2026-12-01)
 
 ### What's new
