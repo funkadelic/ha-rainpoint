@@ -8,7 +8,6 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from aiorainpoint import models
 from homeassistant.helpers import device_registry as dr
-from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.rainpoint import _register_hub_devices
 from custom_components.rainpoint.const import CONF_HIDS, DOMAIN
@@ -18,7 +17,7 @@ from custom_components.rainpoint.device import (
     build_sub_device_info,
     hub_display_name,
 )
-from tests.helpers import VALVE_ZONES_TLV_PAYLOAD, platform_with_hub, registered_parent_id
+from tests.helpers import VALVE_ZONES_TLV_PAYLOAD, MockConfigEntry, platform_with_hub, registered_parent_id
 
 _LINK_KEYS = {"via_device", "via_device_id"}
 

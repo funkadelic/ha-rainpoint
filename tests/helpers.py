@@ -15,7 +15,11 @@ from unittest.mock import AsyncMock, MagicMock
 
 from aiorainpoint import RainPointClient, decode_hic801w, models
 from homeassistant.helpers import device_registry as dr
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+try:
+    from pytest_homeassistant.common import MockConfigEntry
+except ImportError:  # test-min still runs the retired plugin on Python 3.13
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.rainpoint.const import DOMAIN, HUB_IDENTIFIER_PREFIX
 from custom_components.rainpoint.coordinator import decode_error_marker

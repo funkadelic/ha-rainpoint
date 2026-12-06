@@ -25,7 +25,6 @@ from unittest.mock import MagicMock
 
 import pytest
 from homeassistant.helpers import device_registry as dr, entity_registry as er
-from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.rainpoint.const import DOMAIN, HUB_IDENTIFIER_PREFIX
 from custom_components.rainpoint.diagnostic_sensors import RainPointRSSISensor
@@ -44,7 +43,7 @@ from custom_components.rainpoint.select import RainPointSubDevicePowerSelect
 from custom_components.rainpoint.sensor import RainPointMoisturePercentSensor, RainPointZoneStateSensor
 from custom_components.rainpoint.update import RainPointHubFirmwareUpdate
 from custom_components.rainpoint.valve import RainPointValveEntity
-from tests.helpers import make_sensor_entry
+from tests.helpers import MockConfigEntry, make_sensor_entry
 
 # Home Assistant 2026.3 added two required keyword-only arguments to this private
 # helper, area_id and parts, alongside an optional use_legacy_naming. This repo
@@ -60,16 +59,19 @@ from tests.helpers import make_sensor_entry
 # name as before. use_legacy_naming matters only where a name is passed: without
 # it a user override would be composed against the device name instead of
 # standing alone.
+_FULL_NAME_PARAMS = inspect.signature(er._async_get_full_entity_name).parameters
 _FULL_NAME_EXTRA_KWARGS: dict[str, object] = {}
-if "parts" in inspect.signature(er._async_get_full_entity_name).parameters:
+if "parts" in _FULL_NAME_PARAMS:
     _FULL_NAME_EXTRA_KWARGS = {
         "area_id": None,
         "parts": (er.EntityNamePart.DEVICE, er.EntityNamePart.ENTITY),
-        "use_legacy_naming": True,
     }
+# 2026.12 dropped use_legacy_naming.
+if "use_legacy_naming" in _FULL_NAME_PARAMS:
+    _FULL_NAME_EXTRA_KWARGS["use_legacy_naming"] = True
 # 2026.10 made next_name_part required; DEVICE is what HA derives for a
 # device-bound entity with no area of its own.
-if "next_name_part" in inspect.signature(er._async_get_full_entity_name).parameters:
+if "next_name_part" in _FULL_NAME_PARAMS:
     _FULL_NAME_EXTRA_KWARGS["next_name_part"] = er.NextNamePart.DEVICE
 
 # The one real CTL_SOCK candidate in the committed catalog with no
@@ -529,7 +531,7 @@ class TestEveryConvertedPlatformSetsHasEntityName:
 
 class TestUserOverrideWins:
     """Covers the case _compose deliberately does not: a user-set name
-    override in the entity registry must survive composition unchanged."""
+    override in the entity registry, composed the way the installed HA does."""
 
     @pytest.mark.asyncio
     async def test_user_set_name_override_composes_unchanged(self, hass, device_registry):
@@ -550,7 +552,9 @@ class TestUserOverrideWins:
             **_FULL_NAME_EXTRA_KWARGS,
         )
 
-        assert composed == "My Custom Zone Name"
+        # 2026.12 prefixes the device name onto user-set names as well.
+        legacy = "parts" not in _FULL_NAME_PARAMS or "use_legacy_naming" in _FULL_NAME_PARAMS
+        assert composed == ("My Custom Zone Name" if legacy else "HTV210B (Hub paired) My Custom Zone Name")
 
 
 class TestUniqueIdUnchanged:

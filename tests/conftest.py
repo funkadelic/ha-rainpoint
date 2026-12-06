@@ -647,6 +647,12 @@ class _DeviceInfo(dict):
         """Init helper."""
         super().__init__(**kwargs)
 
+    def __getattr__(self, name):
+        """Read fields as attributes, as Home Assistant 2026.12's registry does."""
+        from homeassistant.helpers.typing import UNDEFINED
+
+        return self.get(name, UNDEFINED)
+
 
 sys.modules["homeassistant.helpers.device_registry"].DeviceInfo = _DeviceInfo
 sys.modules["homeassistant.helpers.device_registry"].CONNECTION_NETWORK_MAC = "mac"

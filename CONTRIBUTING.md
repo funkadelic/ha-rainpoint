@@ -29,7 +29,7 @@ The last argument installs the RainPoint client package, `aiorainpoint`, at the 
 
 The rest of this guide shows uv commands. With pip, drop the `uv` prefix.
 
-`requirements-test.txt` pulls in `pytest-homeassistant-custom-component`, which installs a pinned `homeassistant`, so do not add `homeassistant` as a separate dependency.
+`requirements-test.txt` pulls in `pytest-homeassistant`, which installs a pinned `homeassistant`, so do not add `homeassistant` as a separate dependency.
 
 ### Editor (VS Code / Pylance)
 
