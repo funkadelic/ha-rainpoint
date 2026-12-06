@@ -1,12 +1,13 @@
-# Pinned exactly, not floored. pytest-homeassistant-custom-component pins one
+# Pinned exactly, not floored. pytest-homeassistant pins one
 # exact Home Assistant version per release, so this line is what decides which
 # HA the suite is tested against. A ">=" floor let pip resolve backwards
 # whenever the newest release needed a Python the runner did not have, which is
 # how the suite silently spent five months testing against HA 2026.2.3 while
 # users ran 2026.8.x. An exact pin fails loudly instead. Dependabot bumps it.
 #
-# 0.13.357 pins homeassistant==2026.8.3 and needs Python 3.14.
-pytest-homeassistant-custom-component==0.13.375
+# Its version matches the Home Assistant release it pins, and it needs Python
+# 3.14.2 or newer.
+pytest-homeassistant==2026.12.0
 pytest-cov>=7.0.0
 # Exact pin: a new mypy minor can add errors, so let Dependabot surface that.
 mypy==2.4.1

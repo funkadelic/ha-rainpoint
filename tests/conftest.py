@@ -5,6 +5,7 @@ This conftest stubs out Home Assistant and third-party HA dependencies so that
 Home Assistant instance.
 """
 
+import dataclasses
 import sys
 from abc import ABC
 from datetime import UTC
@@ -639,6 +640,16 @@ sys.modules["homeassistant.helpers.event"].async_track_time_interval = MagicMock
 sys.modules["homeassistant.helpers.event"].async_call_later = MagicMock(return_value=MagicMock())
 
 
+# Home Assistant 2026.11 made DeviceInfo a dataclass the registry reads by
+# attribute; older releases have a TypedDict and no fields to answer for.
+_real_device_info = sys.modules["homeassistant.helpers.device_registry"].DeviceInfo
+_DEVICE_INFO_FIELDS = (
+    frozenset(f.name for f in dataclasses.fields(_real_device_info))
+    if dataclasses.is_dataclass(_real_device_info)
+    else frozenset()
+)
+
+
 # DeviceInfo: callable that stores kwargs as a dict subclass.
 class _DeviceInfo(dict):
     """_DeviceInfo."""
@@ -646,6 +657,14 @@ class _DeviceInfo(dict):
     def __init__(self, **kwargs):
         """Init helper."""
         super().__init__(**kwargs)
+
+    def __getattr__(self, name):
+        """Answer real DeviceInfo fields only, unset ones as Undefined."""
+        if name not in _DEVICE_INFO_FIELDS:
+            raise AttributeError(name)
+        from homeassistant.helpers.typing import Undefined
+
+        return self.get(name, Undefined)
 
 
 sys.modules["homeassistant.helpers.device_registry"].DeviceInfo = _DeviceInfo

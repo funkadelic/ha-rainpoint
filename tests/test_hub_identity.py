@@ -21,7 +21,6 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from homeassistant.helpers import device_registry as dr, entity_registry as er
-from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.rainpoint import (
     _HUB_MIGRATABLE_SUFFIXES,
@@ -31,7 +30,7 @@ from custom_components.rainpoint import (
 )
 from custom_components.rainpoint.const import DOMAIN, HUB_IDENTIFIER_PREFIX, HUB_UNIQUE_ID_PREFIX
 from custom_components.rainpoint.device import RainPointHubDevice
-from tests.helpers import VALVE_ZONES_TLV_PAYLOAD
+from tests.helpers import VALVE_ZONES_TLV_PAYLOAD, MockConfigEntry
 
 assert not isinstance(er.async_get, MagicMock), "entity_registry is stubbed; every proof here would be a no-op"
 assert not isinstance(dr.async_get, MagicMock), "device_registry is stubbed; every proof here would be a no-op"

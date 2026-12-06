@@ -15,10 +15,10 @@ from unittest.mock import MagicMock
 
 import pytest
 from homeassistant.helpers import device_registry as dr, entity_registry as er
-from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.rainpoint import async_migrate_entry
 from custom_components.rainpoint.const import DOMAIN
+from tests.helpers import MockConfigEntry
 
 assert not isinstance(er.async_get, MagicMock), "entity_registry is stubbed; every proof here would be a no-op"
 assert not isinstance(dr.async_get, MagicMock), "device_registry is stubbed; every proof here would be a no-op"

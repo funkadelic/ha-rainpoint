@@ -35,6 +35,10 @@ updates:
     cooldown:
       default-days: 5
       semver-major-days: 14
+      # Its version is the HA release, so each January reads as a major bump
+      # and would sit 14 days testing against an HA users have moved past.
+      exclude:
+        - "pytest-homeassistant"
     # One PR for minor and patch bumps; majors still arrive one PR each.
     groups:
       pip:

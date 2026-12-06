@@ -4686,7 +4686,8 @@ class TestRegisterHubDevices:
     async def test_registers_real_hubs_only(self, hass):
         """The Bluetooth wrapper record gets no row, matching the hub entity platforms."""
         from homeassistant.helpers import device_registry as dr
-        from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+        from tests.helpers import MockConfigEntry
 
         entry = MockConfigEntry(domain=DOMAIN)
         entry.add_to_hass(hass)
