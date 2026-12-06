@@ -66,7 +66,7 @@ if "parts" in _FULL_NAME_PARAMS:
         "area_id": None,
         "parts": (er.EntityNamePart.DEVICE, er.EntityNamePart.ENTITY),
     }
-# 2026.12 dropped use_legacy_naming.
+# 2026.11 dropped use_legacy_naming.
 if "use_legacy_naming" in _FULL_NAME_PARAMS:
     _FULL_NAME_EXTRA_KWARGS["use_legacy_naming"] = True
 # 2026.10 made next_name_part required; DEVICE is what HA derives for a
@@ -534,7 +534,7 @@ class TestUserOverrideWins:
     override in the entity registry, composed the way the installed HA does."""
 
     @pytest.mark.asyncio
-    async def test_user_set_name_override_composes_unchanged(self, hass, device_registry):
+    async def test_user_set_name_override_composes_as_installed_ha_does(self, hass, device_registry):
         """An entity registry row that already carries a user override keeps it."""
         entry = _make_entry(hass)
         device = _make_renamed_device(hass, device_registry, entry, sub_name="HTV210B", display_name="HTV210B (Hub paired)")
@@ -552,7 +552,7 @@ class TestUserOverrideWins:
             **_FULL_NAME_EXTRA_KWARGS,
         )
 
-        # 2026.12 prefixes the device name onto user-set names as well.
+        # 2026.11 prefixes the device name onto user-set names as well.
         legacy = "parts" not in _FULL_NAME_PARAMS or "use_legacy_naming" in _FULL_NAME_PARAMS
         assert composed == ("My Custom Zone Name" if legacy else "HTV210B (Hub paired) My Custom Zone Name")
 

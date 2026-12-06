@@ -18,7 +18,9 @@ from homeassistant.helpers import device_registry as dr
 
 try:
     from pytest_homeassistant.common import MockConfigEntry
-except ImportError:  # test-min still runs the retired plugin on Python 3.13
+except ModuleNotFoundError as err:  # test-min still runs the retired plugin on Python 3.13
+    if err.name != "pytest_homeassistant":
+        raise
     from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.rainpoint.const import DOMAIN, HUB_IDENTIFIER_PREFIX
