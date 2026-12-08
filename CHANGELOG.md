@@ -2,6 +2,38 @@
 
 All notable changes to the RainPoint Cloud integration will be documented in this file.
 
+## [1.29.0](https://github.com/funkadelic/ha-rainpoint/compare/v1.28.0...v1.29.0) (2026-12-08)
+
+### What's new
+
+**Start and stop HIC1208W stations**
+
+You can now start and stop the HIC1208W's eight stations from Home Assistant. Each station has a valve, and a duration number sets how long a run lasts, in whole minutes. Only one station runs at a time, so starting another is up to the controller. This is new and not yet confirmed on real HIC1208W hardware. If a station doesn't start or stop when you ask, please [open an issue](https://github.com/funkadelic/ha-rainpoint/issues/new) and say what happened.
+
+### Thanks
+
+Thanks to **@Mdb-92** for the HIC1208W captures this is built on.
+
+As always, if your device is missing support, please [submit a ticket](https://github.com/funkadelic/ha-rainpoint/issues/new?template=new_device.yml) so that it can be added.
+
+
+### Added
+
+* start and stop HIC1208W stations ([#365](https://github.com/funkadelic/ha-rainpoint/issues/365)) ([50a965b](https://github.com/funkadelic/ha-rainpoint/commit/50a965bb9d5b916b23914f08b59d0516923f1fc0))
+
+
+### Other Changes
+
+* bump astral-sh/setup-uv from 10.4.0 to 10.4.2 in the actions group ([#370](https://github.com/funkadelic/ha-rainpoint/issues/370)) ([945f460](https://github.com/funkadelic/ha-rainpoint/commit/945f460113a7c61edac7af83485ba7f217123a1c))
+* bump pytest-homeassistant ([#371](https://github.com/funkadelic/ha-rainpoint/issues/371)) ([ac206c8](https://github.com/funkadelic/ha-rainpoint/commit/ac206c85a1551cfb853c4f340505f2fb29fde82c))
+* load pytest-homeassistant before entry-point autoload ([#374](https://github.com/funkadelic/ha-rainpoint/issues/374)) ([d9d1033](https://github.com/funkadelic/ha-rainpoint/commit/d9d103389cadb87e4142f9bd0c2b02c03a2c0665))
+* note the HACS sidebar rename to Marketplace ([#362](https://github.com/funkadelic/ha-rainpoint/issues/362)) ([8242f9e](https://github.com/funkadelic/ha-rainpoint/commit/8242f9e0b08eda0843a794fa7262b4bb85c08485))
+* pre-commit autoupdate ([#369](https://github.com/funkadelic/ha-rainpoint/issues/369)) ([ca711cc](https://github.com/funkadelic/ha-rainpoint/commit/ca711ccd42560c25e5ad5325d8b2682dc068d2d0))
+* run the labeler on pull_request ([#366](https://github.com/funkadelic/ha-rainpoint/issues/366)) ([66e0830](https://github.com/funkadelic/ha-rainpoint/commit/66e083081581c4f92dc8284a75b043ccd57e40c0))
+* switch to Home Assistant's pytest-homeassistant ([#367](https://github.com/funkadelic/ha-rainpoint/issues/367)) ([a438f88](https://github.com/funkadelic/ha-rainpoint/commit/a438f88c7d9cb5cf37bb4ff4cae48f1bf0a994ce))
+* update mutmut requirement from &lt;4,&gt;=3.8.1 to &gt;=3.9.0,&lt;4 ([#368](https://github.com/funkadelic/ha-rainpoint/issues/368)) ([1c83cf8](https://github.com/funkadelic/ha-rainpoint/commit/1c83cf8bac2b89553508b03f92e59890aa26cbb4))
+* update mutmut requirement from &lt;4,&gt;=3.9.0 to &gt;=3.10.0,&lt;4 ([#372](https://github.com/funkadelic/ha-rainpoint/issues/372)) ([d654e9f](https://github.com/funkadelic/ha-rainpoint/commit/d654e9f94a10793a1f522562ca1c63dab06a8fa4))
+
 ## [1.28.0](https://github.com/funkadelic/ha-rainpoint/compare/v1.27.3...v1.28.0) (2026-12-01)
 
 ### What's new
