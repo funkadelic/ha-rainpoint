@@ -222,7 +222,8 @@ HIC801W_STATION_COUNT = 8
 
 # The eight-station controllers whose decoders emit the same record shape and
 # whose station valves use the HIC801W command encoding (unproven on the
-# HIC1208W, whose aiorainpoint row stays read-only until hardware confirms it).
+# HIC1208W). The valves are built from this set, not from the aiorainpoint model
+# row, which is read-only for the HIC1208W and does not gate them.
 # Listed by model, not family, because the station count is fixed.
 EIGHT_STATION_CONTROLLERS = frozenset({models.HIC801W, models.HIC1208W})
 
