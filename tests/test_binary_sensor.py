@@ -30,7 +30,7 @@ from custom_components.rainpoint.hub_entities import (
     RainPointHubConnectivityBinarySensor,
     RainPointPushConnectedBinarySensor,
 )
-from tests.helpers import decode_hic801w_as_stored, make_coordinator_data, make_sensor_entry
+from tests.helpers import decode_hic801w_as_stored, hic_hub_devices, hic_status, make_coordinator_data, make_sensor_entry
 from tests.payload_samples import (
     RAIN_DETECTOR_DRY_PAYLOAD,
     RAIN_DETECTOR_WET_PAYLOAD,
@@ -511,28 +511,6 @@ class TestBuildHic801wStationEntitiesGuards:
         assert _build_hic801w_station_entities(coordinator, sensor_key, entry) == []
 
 
-def _hic801w_hub_devices(mid=200, addr=1):
-    """A getDeviceByHid hub record carrying one HIC801W sub-device."""
-    return [
-        {
-            "mid": mid,
-            "name": "Hub A",
-            "deviceName": "d",
-            "productKey": "pk",
-            "homeName": "H",
-            "subDevices": [
-                {
-                    "addr": addr,
-                    "name": "Irrigation Controller",
-                    "model": models.HIC801W,
-                    "modelCode": 279,
-                    "softVer": "1.1.1026",
-                }
-            ],
-        }
-    ]
-
-
 def _hic801w_silent_status(mid=200):
     """A multipleDeviceStatus poll that carries no entry for the HIC801W.
 
@@ -540,11 +518,6 @@ def _hic801w_silent_status(mid=200):
     enumerated, only its sub-device's status is missing.
     """
     return [{"mid": mid, "subDeviceStatus": []}]
-
-
-def _hic801w_status(mid=200, payload=SAMPLE_HIC801W_STATION3_PAYLOAD):
-    """A multipleDeviceStatus poll reporting payload as its HIC801W frame."""
-    return [{"mid": mid, "subDeviceStatus": [{"id": "D01", "value": payload, "time": 1785420002247}]}]
 
 
 class TestHicStationLateAddTimeline:
@@ -570,7 +543,7 @@ class TestHicStationLateAddTimeline:
         """Construct -> first refresh -> platform setup for an HIC801W that
         never reports. Returns (coordinator, client, hass, entry, captured)."""
         client = AsyncMock()
-        client.get_devices_by_hid.return_value = _hic801w_hub_devices()
+        client.get_devices_by_hid.return_value = hic_hub_devices()
         client.get_multiple_device_status.return_value = _hic801w_silent_status()
 
         entry = MagicMock()
@@ -627,7 +600,7 @@ class TestHicStationLateAddTimeline:
         assert coordinator.data["sensors"][key]["data"]["type"] == SILENT_DATA_TYPE
         assert [e for e in captured if isinstance(e, RainPointHicStationWateringBinarySensor)] == []
 
-        client.get_multiple_device_status.return_value = _hic801w_status()
+        client.get_multiple_device_status.return_value = hic_status()
         await coordinator.async_refresh()
 
         station_entities = [e for e in captured if isinstance(e, RainPointHicStationWateringBinarySensor)]
@@ -635,7 +608,7 @@ class TestHicStationLateAddTimeline:
             f"rainpoint_100_200_1_station{n}_watering" for n in range(1, 9)
         )
 
-        client.get_multiple_device_status.return_value = _hic801w_status()
+        client.get_multiple_device_status.return_value = hic_status()
         before = len([e for e in captured if isinstance(e, RainPointHicStationWateringBinarySensor)])
         await coordinator.async_refresh()
         assert len([e for e in captured if isinstance(e, RainPointHicStationWateringBinarySensor)]) == before
@@ -656,10 +629,10 @@ class TestHic1208wStationWateringTimeline:
     @pytest.mark.asyncio
     async def test_running_zone_then_idle(self):
         client = AsyncMock()
-        hub = _hic801w_hub_devices()
+        hub = hic_hub_devices()
         hub[0]["subDevices"][0].update(model=models.HIC1208W, modelCode=356)
         client.get_devices_by_hid.return_value = hub
-        client.get_multiple_device_status.return_value = _hic801w_status(payload=SAMPLE_HIC1208W_ZONE5_PAYLOAD)
+        client.get_multiple_device_status.return_value = hic_status(payload=SAMPLE_HIC1208W_ZONE5_PAYLOAD)
 
         entry = MagicMock()
         entry.entry_id = "e1"
@@ -677,7 +650,7 @@ class TestHic1208wStationWateringTimeline:
         assert len(stations) == 8
         assert [e._attr_unique_id for e in stations if e.is_on] == ["rainpoint_100_200_1_station5_watering"]
 
-        client.get_multiple_device_status.return_value = _hic801w_status(payload=SAMPLE_HIC1208W_IDLE_PAYLOAD)
+        client.get_multiple_device_status.return_value = hic_status(payload=SAMPLE_HIC1208W_IDLE_PAYLOAD)
         await coordinator.async_refresh()
         assert all(e.is_on is False for e in stations)
 

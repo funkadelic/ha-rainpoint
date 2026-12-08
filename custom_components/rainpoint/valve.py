@@ -4,7 +4,6 @@ import logging
 from typing import Any
 
 from aiorainpoint import (
-    decode_hic801w,
     decode_htv210b_dp_state,
     encode_dp_duration_param,
     models,
@@ -23,6 +22,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from .const import (
     CONF_GENERIC_CONTROL_ENABLED,
     DOMAIN,
+    EIGHT_STATION_CONTROLLERS,
     HIC801W_STATION_COUNT,
     VALVE_MODELS,
 )
@@ -121,7 +121,7 @@ def _build_trusted_valve_entities(coordinator: RainPointCoordinator, key: str, i
 
 
 def _build_hic801w_station_valves(coordinator: RainPointCoordinator, key: str, info: dict) -> list:
-    """Return the eight station valves for one HIC801W sensor key, or [].
+    """Return the eight station valves for one HIC801W or HIC1208W key, or [].
 
     Kept out of _build_trusted_valve_entities rather than folded into it: that
     function is the zone-shaped path, gated on VALVE_MODELS and driven by the
@@ -137,7 +137,7 @@ def _build_hic801w_station_valves(coordinator: RainPointCoordinator, key: str, i
     a poll that built nothing and offers all eight on the poll the controller
     starts reporting.
     """
-    if info.get("model") != models.HIC801W:
+    if info.get("model") not in EIGHT_STATION_CONTROLLERS:
         return []
     if (info.get("data") or {}).get("type") == SILENT_DATA_TYPE:
         return []
@@ -145,7 +145,7 @@ def _build_hic801w_station_valves(coordinator: RainPointCoordinator, key: str, i
     built: list = []
     for station_num in range(1, HIC801W_STATION_COUNT + 1):
         built.append(RainPointHicStationValveEntity(coordinator, key, info, station_num))
-        _LOGGER.debug("Creating HIC801W station valve entity: key=%s station=%s", key, station_num)
+        _LOGGER.debug("Creating %s station valve entity: key=%s station=%s", info.get("model"), key, station_num)
     return built
 
 
@@ -532,7 +532,7 @@ class RainPointDpValveEntity(RainPointValveEntity):
 
 
 class RainPointHicStationValveEntity(CoordinatorEntity[RainPointCoordinator], ValveEntity):
-    """One station on an HIC801W 8-station irrigation controller.
+    """One station on an eight-station irrigation controller (HIC801W, HIC1208W).
 
     A sibling of RainPointValveEntity rather than a subclass of it, and the
     reason is the data shape rather than taste. Every inherited member of that
@@ -734,7 +734,7 @@ class RainPointHicStationValveEntity(CoordinatorEntity[RainPointCoordinator], Va
             return max(1, round(int(kwargs["duration"]) / 60))
         return self._get_configured_duration_minutes()
 
-    def _apply_response_state(self, raw_state: str | None) -> None:
+    def _apply_response_state(self, raw_state: str | None) -> bool:
         """Decode the command's own response frame straight into coordinator data.
 
         controlWorkMode answers with the controller's post-command status
@@ -746,23 +746,25 @@ class RainPointHicStationValveEntity(CoordinatorEntity[RainPointCoordinator], Va
 
         A frame that did not parse is dropped rather than written: writing it
         would replace a good reading with an empty one and blank all eight
-        stations on a command that may well have worked.
+        stations on a command that may well have worked. Returns whether the
+        frame was applied.
         """
         if not raw_state:
-            return
+            return False
         try:
-            decoded = decode_hic801w(raw_state)
+            decoded = models.MODELS[self._sensor_info["model"]].decoder(raw_state)
         except ValueError:
-            return
+            return False
         current = dict(self.coordinator.data)
         sensors = dict(current.get("sensors", {}))
         if self._sensor_key not in sensors:
-            return
+            return False
         entry = dict(sensors[self._sensor_key])
         entry["data"] = decoded
         sensors[self._sensor_key] = entry
         current["sensors"] = sensors
         self.coordinator.async_set_updated_data(current)
+        return True
 
     def _record_successful_command(self) -> None:
         """Tell the coordinator this controller has command-fresh state.
@@ -775,6 +777,17 @@ class RainPointHicStationValveEntity(CoordinatorEntity[RainPointCoordinator], Va
         """
         self.coordinator.record_valve_command(self._sensor_key, self._station_num)
 
+    def _settle_command(self, response_state: str | None) -> None:
+        """Apply the command's response, then protect it, or drop protection if nothing was applied.
+
+        An unapplied response leaves the record from an earlier command in place, and
+        protecting that record would let it outrank a newer poll.
+        """
+        if self._apply_response_state(response_state):
+            self._record_successful_command()
+        else:
+            self.coordinator.forget_valve_commands(self._sensor_key)
+
     # ------------------------------------------------------------------
     async def async_open_valve(self, **kwargs: Any) -> None:
         """Start this station, for the run length the call or the setpoint resolves to."""
@@ -785,7 +798,8 @@ class RainPointHicStationValveEntity(CoordinatorEntity[RainPointCoordinator], Va
         product_key = self._sensor_info.get("product_key") or ""
 
         _LOGGER.debug(
-            "Starting HIC801W station mid=%s addr=%s station=%s duration=%s minutes",
+            "Starting %s station mid=%s addr=%s station=%s duration=%s minutes",
+            self._sensor_info.get("model"),
             mid,
             addr,
             self._station_num,
@@ -802,8 +816,7 @@ class RainPointHicStationValveEntity(CoordinatorEntity[RainPointCoordinator], Va
             mode=1,
             duration=minutes,
         )
-        self._record_successful_command()
-        self._apply_response_state(response_state)
+        self._settle_command(response_state)
 
     async def async_close_valve(self, **kwargs: Any) -> None:
         """Stop this station."""
@@ -813,7 +826,8 @@ class RainPointHicStationValveEntity(CoordinatorEntity[RainPointCoordinator], Va
         product_key = self._sensor_info.get("product_key") or ""
 
         _LOGGER.debug(
-            "Stopping HIC801W station mid=%s addr=%s station=%s",
+            "Stopping %s station mid=%s addr=%s station=%s",
+            self._sensor_info.get("model"),
             mid,
             addr,
             self._station_num,
@@ -829,5 +843,4 @@ class RainPointHicStationValveEntity(CoordinatorEntity[RainPointCoordinator], Va
             mode=0,
             duration=0,
         )
-        self._record_successful_command()
-        self._apply_response_state(response_state)
+        self._settle_command(response_state)

@@ -9,7 +9,7 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import DOMAIN, HIC801W_STATION_COUNT
+from .const import DOMAIN, EIGHT_STATION_CONTROLLERS, HIC801W_STATION_COUNT
 from .coordinator import SILENT_DATA_TYPE, RainPointCoordinator
 from .entity import LateEntityAdder, RainPointSubDeviceEntity, hic801w_station_is_running, register_late_adder
 from .hub_entities import (
@@ -180,10 +180,6 @@ def _build_rain_detector_entities(coordinator: RainPointCoordinator, key: str, i
     return [RainPointRainDetectedBinarySensor(coordinator, key, info, base_slug)]
 
 
-# Listed by model, not family: the station count below is fixed at eight.
-_EIGHT_STATION_CONTROLLERS = frozenset({models.HIC801W, models.HIC1208W})
-
-
 def _build_hic801w_station_entities(coordinator: RainPointCoordinator, key: str, info: dict) -> list:
     """Return the eight station-watering entities for one station-controller sensor key.
 
@@ -203,7 +199,7 @@ def _build_hic801w_station_entities(coordinator: RainPointCoordinator, key: str,
     per-station enumeration to derive from, and variant 279 declares
     portNumber 8.
     """
-    if info.get("model") not in _EIGHT_STATION_CONTROLLERS:
+    if info.get("model") not in EIGHT_STATION_CONTROLLERS:
         return []
     if (info.get("data") or {}).get("type") == SILENT_DATA_TYPE:
         return []
