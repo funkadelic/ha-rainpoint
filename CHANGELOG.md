@@ -4,6 +4,18 @@ All notable changes to the RainPoint Cloud integration will be documented in thi
 
 ## [1.29.0](https://github.com/funkadelic/ha-rainpoint/compare/v1.28.0...v1.29.0) (2026-12-08)
 
+### What's new
+
+**Start and stop HIC1208W stations**
+
+You can now start and stop the HIC1208W's eight stations from Home Assistant. Each station has a valve, and a duration number sets how long a run lasts, in whole minutes. Only one station runs at a time, so starting another is up to the controller. This is new and not yet confirmed on real HIC1208W hardware. If a station doesn't start or stop when you ask, please [open an issue](https://github.com/funkadelic/ha-rainpoint/issues/new) and say what happened.
+
+### Thanks
+
+Thanks to **@Mdb-92** for the HIC1208W captures this is built on.
+
+As always, if your device is missing support, please [submit a ticket](https://github.com/funkadelic/ha-rainpoint/issues/new?template=new_device.yml) so that it can be added.
+
 
 ### Added
 
