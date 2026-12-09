@@ -1696,17 +1696,17 @@ class TestSingleOutletTimerDispatch:
         # The sub-device's own info, not a stand-in, reached both entities.
         assert rssi[0].device_info["manufacturer"] == "RainPoint"
         assert duration[0].device_info["manufacturer"] == "RainPoint"
-        # 1 RSSI + 1 run duration + 1 raw payload + 1 catalog coverage, plus Water Used on the HTV145FRF.
-        assert len(captured) == (5 if model == models.HTV145FRF else 4)
+        # 1 RSSI + 1 run duration + 1 raw payload + 1 catalog coverage, plus Water Used on the HTV113FRF and HTV145FRF.
+        assert len(captured) == (5 if model in (models.HTV113FRF, models.HTV145FRF) else 4)
 
     @pytest.mark.asyncio
-    @pytest.mark.parametrize("model", [models.HTV113FRF, models.HTV157B, models.HTP160FRF, models.HTP115FRF])
+    @pytest.mark.parametrize("model", [models.HTV157B, models.HTP160FRF, models.HTP115FRF])
     async def test_no_water_usage_entity(self, model):
         """STA_LASTUSAGE is uncalibrated on these models, so no entity for it even when decoded.
 
         Asserted per model rather than once, because the water-usage entity
-        is a per-model registration; only the HTV145FRF has an app-paired
-        calibration.
+        is a per-model registration; only the HTV113FRF and HTV145FRF have an
+        app-paired calibration.
         """
         captured = await self._setup(
             self._timer_entry(
@@ -1753,6 +1753,29 @@ class TestSingleOutletTimerDispatch:
         assert attrs["gallons_per_count"] == SINGLE_OUTLET_GALLONS_PER_COUNT
         # The single-outlet entities are all still there alongside it.
         assert any(isinstance(e, RainPointZoneRunDurationSensor) for e in captured)
+
+    @pytest.mark.asyncio
+    async def test_htv113frf_gets_a_water_usage_entity(self):
+        """The HTV113FRF shares the HTV145FRF calibration: 2282 counts is 228.2 L."""
+        gallons = 2282 * SINGLE_OUTLET_GALLONS_PER_COUNT
+        captured = await self._setup(
+            self._timer_entry(
+                models.HTV113FRF,
+                {
+                    "type": "valve_hub",
+                    "zones": {
+                        1: {"open": False, "duration_seconds": 0, "last_usage_counts": 2282, "last_usage_gallons": gallons}
+                    },
+                    "rssi_dbm": -63,
+                    "battery_percent": 100,
+                },
+            )
+        )
+
+        usage = [e for e in captured if isinstance(e, RainPointZoneWaterUsageSensor)]
+        assert len(usage) == 1
+        assert usage[0].native_value * 3.785411784 == pytest.approx(228.2, abs=0.05)
+        assert usage[0].extra_state_attributes["last_usage_counts"] == 2282
 
     @pytest.mark.asyncio
     async def test_htv145frf_without_a_usage_record_still_gets_a_usage_entity(self):
