@@ -1781,6 +1781,7 @@ class TestSingleOutletTimerDispatch:
         assert len(usage) == 1
         assert usage[0].native_value * 3.785411784 == pytest.approx(228.2, abs=0.05)
         assert usage[0].extra_state_attributes["last_usage_counts"] == 2282
+        assert usage[0].extra_state_attributes["gallons_per_count"] == SINGLE_OUTLET_GALLONS_PER_COUNT
 
     @pytest.mark.asyncio
     async def test_real_htv113frf_frame_builds_water_used_reading_zero(self):
