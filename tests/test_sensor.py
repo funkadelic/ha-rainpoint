@@ -9,8 +9,10 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from aiorainpoint import (
+    BATTERY_FLAG_STATES,
     SINGLE_OUTLET_GALLONS_PER_COUNT,
     RainPointApiError,
+    battery_flag_state,
     decode_generic,
     decode_htv213frf_valve,
     models,
@@ -20,18 +22,25 @@ from homeassistant.const import UnitOfTime
 from homeassistant.helpers.entity import EntityCategory
 
 from custom_components.rainpoint import (
-    coordinator as _coord_module,
+    binary_sensor as binary_sensor_module,
+    coordinator as coord_module,
     generic_control as generic_control_module,
     generic_entities as generic_entities_module,
 )
+from custom_components.rainpoint.binary_sensor import RainPointBatteryLowBinarySensor
 from custom_components.rainpoint.const import (
     CONF_GENERIC_ENTITIES_ENABLED,
     CONF_HIDS,
     DOMAIN,
     GENERIC_UNIQUE_ID_MARKER,
 )
-from custom_components.rainpoint.coordinator import DECODE_ERROR_DATA_TYPE, SILENT_DATA_TYPE, RainPointCoordinator
-from custom_components.rainpoint.entity import late_adders, register_late_adder
+from custom_components.rainpoint.coordinator import (
+    DECODE_ERROR_DATA_TYPE,
+    SILENT_DATA_TYPE,
+    SILENT_DEBOUNCE_POLLS,
+    RainPointCoordinator,
+)
+from custom_components.rainpoint.entity import LateEntityAdder, late_adders, register_late_adder
 from custom_components.rainpoint.sensor import (
     DisplayHubReadingSensor,
     RainPointBatteryStateSensor,
@@ -1788,7 +1797,7 @@ class TestSingleOutletTimerDispatch:
     @pytest.mark.asyncio
     async def test_real_htv113frf_frame_builds_water_used_reading_zero(self):
         """The committed idle frame decodes through the real path to a Water Used entity at 0 counts."""
-        decoded = _coord_module._decode_subdevice_payload(models.HTV113FRF, SAMPLE_HTV113_IDLE_PAYLOAD)
+        decoded = coord_module._decode_subdevice_payload(models.HTV113FRF, SAMPLE_HTV113_IDLE_PAYLOAD)
         captured = await self._setup(self._timer_entry(models.HTV113FRF, decoded))
 
         usage = [e for e in captured if isinstance(e, RainPointZoneWaterUsageSensor)]
@@ -3327,7 +3336,7 @@ class TestSilentEntityAppearsWithinTheSession:
 
         assert captured == []
         assert coordinator._listeners
-        entry.async_on_unload.assert_called_once()
+        assert entry.async_on_unload.call_count == 2
 
     @pytest.mark.asyncio
     async def test_late_added_not_reporting_entity_has_no_via_device(self):
@@ -3391,7 +3400,8 @@ class TestLateSensorEntityAdder:
         captured = []
         async_add_entities = MagicMock(side_effect=lambda ents, **kw: captured.extend(ents))
         await async_setup_entry(hass, entry, async_add_entities)
-        listener = coordinator.async_add_listener.call_args[0][0]
+        # The first listener is the main adder's; the second is Battery State's.
+        listener = coordinator.async_add_listener.call_args_list[0][0][0]
         return coordinator, captured, async_add_entities, listener
 
     @pytest.mark.asyncio
@@ -3488,7 +3498,7 @@ class TestLateSensorEntityAdder:
         key = "100_200_1"
         coordinator, captured, _add, listener = await self._setup({})
         assert captured == []
-        coordinator.async_add_listener.assert_called_once()
+        assert coordinator.async_add_listener.call_count == 2
 
         coordinator.data["sensors"][key] = self._silent_entry()
         listener()
@@ -3752,8 +3762,10 @@ class TestSensorAdderRegistration:
         await async_setup_entry(hass, entry, MagicMock())
 
         registered = late_adders(hass.data[DOMAIN][entry.entry_id])
-        assert len(registered) == 1
+        assert len(registered) == 2
         assert isinstance(registered[0], _LateSensorEntityAdder)
+        assert isinstance(registered[1], LateEntityAdder)
+        assert {a.domain for a in registered} == {"sensor"}
 
     @pytest.mark.asyncio
     async def test_a_second_platforms_registration_appends(self):
@@ -4740,7 +4752,7 @@ class TestBatteryStateSensor:
         sensor = RainPointBatteryStateSensor(MagicMock(), "100_200_1", info, "100_200_1")
         assert sensor._attr_unique_id == "rainpoint_100_200_1_battery_state"
         assert sensor._attr_device_class is SensorDeviceClass.ENUM
-        assert sensor._attr_options == ["ok", "low", "too_low_to_operate"]
+        assert sensor._attr_options == list(BATTERY_FLAG_STATES)
         assert sensor._attr_translation_key == "battery_state"
         assert sensor._attr_entity_category == EntityCategory.DIAGNOSTIC
         assert getattr(sensor, "_attr_state_class", None) is None
@@ -4760,13 +4772,11 @@ class TestBatteryStateSensor:
 
         en = json.loads((Path(pkg.__file__).parent / "translations" / "en.json").read_text(encoding="utf-8"))
         node = en["entity"]["sensor"]["battery_state"]
-        assert node["name"] == "Battery state"
+        assert node["name"] == "Battery State"
         assert set(node["state"]) == set(RainPointBatteryStateSensor._attr_options)
 
     def test_htv113_captured_frame_reads_too_low_to_operate(self):
         """The committed HTV113FRF capture carries flag 3 through the real decode path."""
-        from custom_components.rainpoint import coordinator as coord_module
-
         decoded = coord_module._decode_subdevice_payload(models.HTV113FRF, SAMPLE_HTV113_IDLE_PAYLOAD)
         info = make_sensor_entry(model=models.HTV113FRF, data=decoded)
         (sensor,) = _build_battery_state_entities(
@@ -4774,28 +4784,96 @@ class TestBatteryStateSensor:
         )
         assert sensor.native_value == "too_low_to_operate"
 
-    def test_gate_matches_battery_low(self):
-        coordinator = MagicMock()
-        silent = make_sensor_entry(data={"type": SILENT_DATA_TYPE, "silent_state": "never_reported", "battery_flag": 2})
-        mains = make_sensor_entry(data={"type": "irrigation_controller"})
-        assert _build_battery_state_entities(coordinator, "k", silent) == []
-        assert _build_battery_state_entities(coordinator, "k", mains) == []
-        assert _build_battery_state_entities(coordinator, "k", dict(mains, data=None)) == []
+    def test_every_mapped_flag_is_a_declared_option(self):
+        """A state the library adds must not reach an ENUM sensor undeclared."""
+        mapped = {battery_flag_state(f) for f in range(256)} - {None}
+        assert mapped <= set(RainPointBatteryStateSensor._attr_options)
+
+
+_HTV113_HUB_MID = 200
+
+
+def _htv113_devices():
+    return [
+        {
+            "mid": _HTV113_HUB_MID,
+            "name": "Hub A",
+            "deviceName": "d",
+            "productKey": "pk",
+            "homeName": "H",
+            "subDevices": [{"addr": 1, "name": "Timer", "model": models.HTV113FRF, "modelCode": 0, "softVer": "1"}],
+        }
+    ]
+
+
+def _htv113_status(value):
+    """One poll's status: the HTV113 entry carrying value, or no entry at all when None."""
+    entries = [] if value is None else [{"id": "D01", "value": value, "time": 1785420002247}]
+    return [{"mid": _HTV113_HUB_MID, "subDeviceStatus": entries}]
+
+
+class TestBatteryStateTimeline:
+    """Real coordinator, both platforms set up once, then further refreshes."""
+
+    async def _start(self, first_value):
+        client = AsyncMock()
+        client.get_devices_by_hid.return_value = _htv113_devices()
+        client.get_multiple_device_status.return_value = _htv113_status(first_value)
+        entry = MagicMock()
+        entry.entry_id = "e1"
+        entry.data = {CONF_HIDS: [100]}
+        entry.options = {}
+        hass = MagicMock()
+        hass.data = {DOMAIN: {"e1": {}}}
+        coordinator = RainPointCoordinator(hass, client, entry)
+        hass.data[DOMAIN]["e1"]["coordinator"] = coordinator
+
+        with patch.object(coord_module, "async_create"):
+            await coordinator.async_config_entry_first_refresh()
+            captured: list = []
+            add = MagicMock(side_effect=lambda ents, **kw: captured.extend(ents))
+            await async_setup_entry(hass, entry, add)
+            await binary_sensor_module.async_setup_entry(hass, entry, add)
+        return coordinator, client, captured
+
+    @staticmethod
+    def _battery(captured):
+        return (
+            [e for e in captured if isinstance(e, RainPointBatteryStateSensor)],
+            [e for e in captured if isinstance(e, RainPointBatteryLowBinarySensor)],
+        )
 
     @pytest.mark.asyncio
-    async def test_setup_and_listener_offer_each_entity_once(self):
-        """Setup builds it for a battery device only, and a later poll never re-offers it."""
-        battery = _battery_info(2, addr=1)
-        mains = make_sensor_entry(hid=100, mid=200, addr=2, model=models.HCS044FRF, data={"type": "valve_hub"})
-        coordinator = _make_mock_coordinator(make_coordinator_data(sensors={"100_200_1": battery, "100_200_2": mains}))
-        hass, entry = _make_hass(coordinator)
-        captured = []
-        async_add_entities = MagicMock(side_effect=lambda ents, **kw: captured.extend(ents))
-        listeners = []
-        coordinator.async_add_listener = lambda cb: listeners.append(cb) or (lambda: None)
+    @pytest.mark.parametrize("first_value", ["", "10#00"])
+    async def test_unusable_first_frame_then_flag_adds_both_together(self, first_value):
+        """No value (None data) or a rejected frame first, then a flag-3 frame."""
+        coordinator, client, captured = await self._start(first_value)
+        state, low = self._battery(captured)
+        assert state == [] and low == []
 
-        await async_setup_entry(hass, entry, async_add_entities)
-        for cb in listeners:
-            cb()
-        ids = [e._attr_unique_id for e in captured if isinstance(e, RainPointBatteryStateSensor)]
-        assert ids == ["rainpoint_100_200_1_battery_state"]
+        client.get_multiple_device_status.return_value = _htv113_status(SAMPLE_HTV113_IDLE_PAYLOAD)
+        with patch.object(coord_module, "async_create"):
+            await coordinator.async_refresh()
+
+        state, low = self._battery(captured)
+        assert len(state) == 1 and len(low) == 1
+        assert state[0].native_value == "too_low_to_operate"
+        assert low[0].is_on is True
+
+    @pytest.mark.asyncio
+    async def test_silent_three_polls_then_reporting_adds_both_together(self):
+        """Neither appears while the device is absent or only Not Reporting."""
+        coordinator, client, captured = await self._start(None)
+        assert self._battery(captured) == ([], [])
+
+        with patch.object(coord_module, "async_create"):
+            for _ in range(SILENT_DEBOUNCE_POLLS):
+                await coordinator.async_refresh()
+                assert self._battery(captured) == ([], [])
+
+            client.get_multiple_device_status.return_value = _htv113_status(SAMPLE_HTV113_IDLE_PAYLOAD)
+            await coordinator.async_refresh()
+
+        state, low = self._battery(captured)
+        assert len(state) == 1 and len(low) == 1
+        assert state[0].native_value == "too_low_to_operate"

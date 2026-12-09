@@ -2,7 +2,7 @@
   "entity": {
     "sensor": {
       "battery_state": {
-        "name": "Battery state",
+        "name": "Battery State",
         "state": {
           "ok": "OK",
           "low": "Low",

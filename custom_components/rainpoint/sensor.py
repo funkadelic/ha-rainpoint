@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from typing import Any, cast
 
 from aiorainpoint import (
+    BATTERY_FLAG_STATES,
     SINGLE_OUTLET_GALLONS_PER_COUNT,
     USAGE_GALLONS_PER_COUNT,
     battery_flag_state,
@@ -51,6 +52,7 @@ from .diagnostic_sensors import (
 )
 from .entity import (
     EmittedEntityLedger,
+    LateEntityAdder,
     RainPointSubDeviceEntity,
     register_late_adder,
     sub_device_attributes,
@@ -497,7 +499,6 @@ def _create_sensor_entities(coordinator, key, info, generic_enabled: bool = Fals
             from .generic_entities import build_generic_entities
 
             entities.extend(build_generic_entities(coordinator, key, info, base_slug))
-    entities.extend(_build_battery_state_entities(coordinator, key, info))
     entities.append(RainPointRawPayloadSensor(coordinator, key, info, base_slug))
     return entities
 
@@ -635,6 +636,16 @@ async def async_setup_entry(
     # adder what it created for a key that later vanishes.
     register_late_adder(data, adder)
 
+    # Id-indexed like Battery Low, so a key whose first frame carries no flag
+    # still gains the entity on a later poll.
+    battery_adder = LateEntityAdder(
+        coordinator,
+        async_add_entities,
+        lambda key, info: _build_battery_state_entities(coordinator, key, info),
+        "sensor",
+    )
+    register_late_adder(data, battery_adder)
+
     entities: list[SensorEntity] = []
     entities.extend(_create_hub_entities(coordinator, hubs_cfg))
     for key, info in sensors_cfg.items():
@@ -642,6 +653,7 @@ async def async_setup_entry(
         # bookkeeping the listener reads, which is what keeps the two paths
         # from ever offering the same unique_id twice.
         entities.extend(adder.collect(key, info))
+        entities.extend(battery_adder.collect(key, info))
 
     # The push last-message age entity only exists when push is enabled (it reads
     # the MQTT client's liveness clock, not coordinator.data).
@@ -657,6 +669,7 @@ async def async_setup_entry(
     # first poll produces zero entities here, and that is precisely the install
     # the late-add path exists for.
     entry.async_on_unload(coordinator.async_add_listener(adder.async_on_coordinator_update))
+    entry.async_on_unload(coordinator.async_add_listener(battery_adder.async_on_coordinator_update))
 
 
 def _build_battery_state_entities(coordinator: RainPointCoordinator, key: str, info: dict) -> list:
@@ -1684,7 +1697,7 @@ class RainPointBatteryStateSensor(RainPointSensorBase):
     """STA_BAT as ok, low or too low to operate; unknown on any unmapped value."""
 
     _attr_device_class = SensorDeviceClass.ENUM
-    _attr_options: list[str] = ["ok", "low", "too_low_to_operate"]  # noqa: RUF012
+    _attr_options = list(BATTERY_FLAG_STATES)  # noqa: RUF012
     _attr_translation_key = "battery_state"
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
