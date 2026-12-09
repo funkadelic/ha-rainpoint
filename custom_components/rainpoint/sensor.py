@@ -245,8 +245,9 @@ def _make_single_outlet_timer_entities(coordinator, key, info, base_slug):
     capture from these models, and the Battery Low binary sensor is what carries
     it.
 
-    No water-usage entity here: STA_LASTUSAGE's unit is uncalibrated on these
-    models. The HTV145FRF gets one from _make_htv145frf_entities.
+    No water-usage entity here: STA_LASTUSAGE's unit is uncalibrated on the
+    HTV157B and HTP115FRF, and the HTP160FRF frame carries none. The HTV113FRF and HTV145FRF get one from
+    _make_htv145frf_entities.
 
     The zone comes from the decoded payload rather than the model name, the
     same as every other valve factory here, so a frame that reported no
@@ -262,7 +263,7 @@ def _make_single_outlet_timer_entities(coordinator, key, info, base_slug):
 
 
 def _make_htv145frf_entities(coordinator, key, info, base_slug):
-    """Single-outlet timer entities plus Water Used, the one model with a calibrated STA_LASTUSAGE.
+    """Single-outlet timer entities plus Water Used, for the models with a calibrated STA_LASTUSAGE.
 
     Built per reported zone, reading unknown until a frame carries usage, as the HTV213 factory does.
     """
@@ -401,6 +402,7 @@ _MODEL_FACTORIES: dict[str, Callable[..., list]] = {
     # other two datapoints are unproven and go unread.
     models.HCS044FRF: _make_diagnostic_entities,
     # Overrides its family's factory for the water-used sensor.
+    models.HTV113FRF: _make_htv145frf_entities,
     models.HTV145FRF: _make_htv145frf_entities,
 }
 
