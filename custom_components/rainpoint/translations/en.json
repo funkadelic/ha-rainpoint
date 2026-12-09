@@ -1,4 +1,16 @@
 {
+  "entity": {
+    "sensor": {
+      "battery_state": {
+        "name": "Battery state",
+        "state": {
+          "ok": "OK",
+          "low": "Low",
+          "too_low_to_operate": "Too low to operate"
+        }
+      }
+    }
+  },
   "issues": {
     "push_channel_down": {
       "title": "Real-time push updates are not being received",

@@ -34,6 +34,7 @@ from custom_components.rainpoint.coordinator import DECODE_ERROR_DATA_TYPE, SILE
 from custom_components.rainpoint.entity import late_adders, register_late_adder
 from custom_components.rainpoint.sensor import (
     DisplayHubReadingSensor,
+    RainPointBatteryStateSensor,
     RainPointCatalogReadingsSensor,
     RainPointCO2HighSensor,
     RainPointCO2HumiditySensor,
@@ -81,6 +82,7 @@ from custom_components.rainpoint.sensor import (
     RainPointZoneRunDurationSensor,
     RainPointZoneStateSensor,
     RainPointZoneWaterUsageSensor,
+    _build_battery_state_entities,
     _create_hub_entities,
     _create_sensor_entities,
     _factory_for,
@@ -4707,3 +4709,93 @@ class TestFactoryEntityWiring:
         assert len(entities) == 1
         self._assert_all_wired(entities, key, coordinator)
         assert entities[0].native_value == "Unsupported: SOME_MODEL"
+
+
+# ---------------------------------------------------------------------------
+# Battery state sensor
+# ---------------------------------------------------------------------------
+
+
+def _battery_info(flag, model=models.HCS044FRF, addr=1, **data):
+    return make_sensor_entry(hid=100, mid=200, addr=addr, model=model, data={"type": "valve_hub", "battery_flag": flag, **data})
+
+
+class TestBatteryStateSensor:
+    """The STA_BAT enum sensor and its gate."""
+
+    @pytest.mark.parametrize(
+        ("flag", "expected"),
+        [(1, "ok"), (2, "low"), (3, "too_low_to_operate"), (4, None), (None, None)],
+    )
+    def test_native_value_follows_the_flag(self, flag, expected):
+        info = _battery_info(flag if flag is not None else 1)
+        info["data"]["battery_flag"] = flag
+        sensor = RainPointBatteryStateSensor(
+            MagicMock(data=make_coordinator_data(sensors={"100_200_1": info})), "100_200_1", info, "100_200_1"
+        )
+        assert sensor.native_value == expected
+
+    def test_shape(self):
+        info = _battery_info(2)
+        sensor = RainPointBatteryStateSensor(MagicMock(), "100_200_1", info, "100_200_1")
+        assert sensor._attr_unique_id == "rainpoint_100_200_1_battery_state"
+        assert sensor._attr_device_class is SensorDeviceClass.ENUM
+        assert sensor._attr_options == ["ok", "low", "too_low_to_operate"]
+        assert sensor._attr_translation_key == "battery_state"
+        assert sensor._attr_entity_category == EntityCategory.DIAGNOSTIC
+        assert getattr(sensor, "_attr_state_class", None) is None
+
+    def test_no_data_reads_unknown(self):
+        info = dict(_battery_info(2), data=None)
+        sensor = RainPointBatteryStateSensor(
+            MagicMock(data=make_coordinator_data(sensors={"100_200_1": info})), "100_200_1", info, "100_200_1"
+        )
+        assert sensor.native_value is None
+
+    def test_translations_declare_every_option(self):
+        import json
+        from pathlib import Path
+
+        import custom_components.rainpoint as pkg
+
+        en = json.loads((Path(pkg.__file__).parent / "translations" / "en.json").read_text(encoding="utf-8"))
+        node = en["entity"]["sensor"]["battery_state"]
+        assert node["name"] == "Battery state"
+        assert set(node["state"]) == set(RainPointBatteryStateSensor._attr_options)
+
+    def test_htv113_captured_frame_reads_too_low_to_operate(self):
+        """The committed HTV113FRF capture carries flag 3 through the real decode path."""
+        from custom_components.rainpoint import coordinator as coord_module
+
+        decoded = coord_module._decode_subdevice_payload(models.HTV113FRF, SAMPLE_HTV113_IDLE_PAYLOAD)
+        info = make_sensor_entry(model=models.HTV113FRF, data=decoded)
+        (sensor,) = _build_battery_state_entities(
+            MagicMock(data=make_coordinator_data(sensors={"100_200_1": info})), "100_200_1", info
+        )
+        assert sensor.native_value == "too_low_to_operate"
+
+    def test_gate_matches_battery_low(self):
+        coordinator = MagicMock()
+        silent = make_sensor_entry(data={"type": SILENT_DATA_TYPE, "silent_state": "never_reported", "battery_flag": 2})
+        mains = make_sensor_entry(data={"type": "irrigation_controller"})
+        assert _build_battery_state_entities(coordinator, "k", silent) == []
+        assert _build_battery_state_entities(coordinator, "k", mains) == []
+        assert _build_battery_state_entities(coordinator, "k", dict(mains, data=None)) == []
+
+    @pytest.mark.asyncio
+    async def test_setup_and_listener_offer_each_entity_once(self):
+        """Setup builds it for a battery device only, and a later poll never re-offers it."""
+        battery = _battery_info(2, addr=1)
+        mains = make_sensor_entry(hid=100, mid=200, addr=2, model=models.HCS044FRF, data={"type": "valve_hub"})
+        coordinator = _make_mock_coordinator(make_coordinator_data(sensors={"100_200_1": battery, "100_200_2": mains}))
+        hass, entry = _make_hass(coordinator)
+        captured = []
+        async_add_entities = MagicMock(side_effect=lambda ents, **kw: captured.extend(ents))
+        listeners = []
+        coordinator.async_add_listener = lambda cb: listeners.append(cb) or (lambda: None)
+
+        await async_setup_entry(hass, entry, async_add_entities)
+        for cb in listeners:
+            cb()
+        ids = [e._attr_unique_id for e in captured if isinstance(e, RainPointBatteryStateSensor)]
+        assert ids == ["rainpoint_100_200_1_battery_state"]
