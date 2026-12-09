@@ -190,7 +190,7 @@ For each device the coordinator discovers, the integration creates:
 | **Station watering** | One binary sensor per HIC801W or HIC1208W station, on while that station is watering. |
 | **Rain Detected** | One binary sensor per HCS044FRF, on while the sensor is wet. |
 | **Battery Low** | One binary sensor per device that reports a battery condition, on while its cells are low. The temperature/humidity and CO2 sensors report no battery condition, so they get none. This replaces the old battery percentage entities under a new ID, so repoint any automation that used one. |
-| **Battery State** | Diagnostic sensor on every device that gets Battery Low. Reads OK when the battery is fine, Low when it is running down, and Too low to operate when the device can no longer work. At that reading the RainPoint app shows "Battery too low to operate". Battery Low is on for both Low and Too low to operate. |
+| **Battery State** | Diagnostic sensor on every device that gets Battery Low. Reads OK when the battery is fine, Low when it is running down, and Too low to operate at the lowest reading, which the RainPoint app has shown as "Battery too low to operate". Battery Low is on for both Low and Too low to operate. |
 | **Valve** | One per zone on the listed valve models (including a hub-paired HTV210B) and one per HIC801W or HIC1208W station. |
 | **Run duration** | One number per zone or station, 1 to 60 minutes, applied to the next run. A change made while that zone is watering is refused. |
 | **RSSI, Firmware Version** | Hub diagnostic sensors. |

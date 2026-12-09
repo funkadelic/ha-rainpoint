@@ -22,6 +22,8 @@ from homeassistant.const import UnitOfTime
 from homeassistant.helpers.entity import EntityCategory
 
 from custom_components.rainpoint import (
+    _drop_removed_bookkeeping,
+    _resolve_doomed_rows,
     binary_sensor as binary_sensor_module,
     coordinator as coord_module,
     generic_control as generic_control_module,
@@ -4846,7 +4848,7 @@ class TestBatteryStateTimeline:
     @pytest.mark.asyncio
     @pytest.mark.parametrize("first_value", ["", "10#00"])
     async def test_unusable_first_frame_then_flag_adds_both_together(self, first_value):
-        """No value (None data) or a rejected frame first, then a flag-3 frame."""
+        """No value (None data) or a partial frame with no battery flag first, then a flag-3 frame."""
         coordinator, client, captured = await self._start(first_value)
         state, low = self._battery(captured)
         assert state == [] and low == []
@@ -4860,6 +4862,11 @@ class TestBatteryStateTimeline:
         assert state[0].native_value == "too_low_to_operate"
         assert low[0].is_on is True
 
+        with patch.object(coord_module, "async_create"):
+            await coordinator.async_refresh()
+        state, low = self._battery(captured)
+        assert len(state) == 1 and len(low) == 1
+
     @pytest.mark.asyncio
     async def test_silent_three_polls_then_reporting_adds_both_together(self):
         """Neither appears while the device is absent or only Not Reporting."""
@@ -4871,9 +4878,32 @@ class TestBatteryStateTimeline:
                 await coordinator.async_refresh()
                 assert self._battery(captured) == ([], [])
 
+            assert any(isinstance(e, RainPointNotReportingSensor) for e in captured)
             client.get_multiple_device_status.return_value = _htv113_status(SAMPLE_HTV113_IDLE_PAYLOAD)
             await coordinator.async_refresh()
 
         state, low = self._battery(captured)
         assert len(state) == 1 and len(low) == 1
         assert state[0].native_value == "too_low_to_operate"
+
+    @pytest.mark.asyncio
+    async def test_sweep_handles_two_sensor_adders_per_key(self):
+        """Both sensor adders resolve for one key; a failed Battery State row is held by its adder alone."""
+        coordinator, *_ = await self._start(SAMPLE_HTV113_IDLE_PAYLOAD)
+        key = "100_200_1"
+        adders = late_adders(coordinator.hass.data[DOMAIN]["e1"])
+        sensor_adders = [a for a in adders if a.domain == "sensor"]
+        assert len(sensor_adders) == 2
+        battery_pair = ("sensor", "rainpoint_100_200_1_battery_state")
+
+        doomed, resolved = _resolve_doomed_rows(adders, key)
+        assert battery_pair in doomed
+        assert all(a in resolved for a in sensor_adders)
+
+        main = next(a for a in sensor_adders if not isinstance(a, LateEntityAdder))
+        battery = next(a for a in sensor_adders if isinstance(a, LateEntityAdder))
+        _drop_removed_bookkeeping(key, resolved, doomed, frozenset(doomed), {battery_pair})
+
+        assert main.ledger.unique_ids_for(key) == frozenset()
+        assert key not in main._keys_with_model_entities
+        assert battery.ledger.unique_ids_for(key) == {battery_pair[1]}

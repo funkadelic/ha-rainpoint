@@ -1697,7 +1697,7 @@ class RainPointBatteryStateSensor(RainPointSensorBase):
     """STA_BAT as ok, low or too low to operate; unknown on any unmapped value."""
 
     _attr_device_class = SensorDeviceClass.ENUM
-    _attr_options = list(BATTERY_FLAG_STATES)  # noqa: RUF012
+    _attr_options: list[str] = list(BATTERY_FLAG_STATES)  # noqa: RUF012
     _attr_translation_key = "battery_state"
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
