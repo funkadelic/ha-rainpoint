@@ -19,7 +19,11 @@ from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
 from homeassistant.const import UnitOfTime
 from homeassistant.helpers.entity import EntityCategory
 
-from custom_components.rainpoint import generic_control as generic_control_module, generic_entities as generic_entities_module
+from custom_components.rainpoint import (
+    coordinator as _coord_module,
+    generic_control as generic_control_module,
+    generic_entities as generic_entities_module,
+)
 from custom_components.rainpoint.const import (
     CONF_GENERIC_ENTITIES_ENABLED,
     CONF_HIDS,
@@ -113,6 +117,7 @@ from tests.payload_samples import (
     SAMPLE_HIC801W_REPORTER_FRAMES,
     SAMPLE_HIC801W_SECOND_UNIT_FRAMES,
     SAMPLE_HIC801W_STATION3_PAYLOAD,
+    SAMPLE_HTV113_IDLE_PAYLOAD,
     SAMPLE_HTV245_ASCII_PAYLOAD,
     SAMPLE_HTV245_FULL_IDLE_PAYLOAD,
     SAMPLE_HTV245_FULL_ZONE2_ACTIVE_PAYLOAD,
@@ -1702,7 +1707,7 @@ class TestSingleOutletTimerDispatch:
     @pytest.mark.asyncio
     @pytest.mark.parametrize("model", [models.HTV157B, models.HTP160FRF, models.HTP115FRF])
     async def test_no_water_usage_entity(self, model):
-        """STA_LASTUSAGE is uncalibrated on these models, so no entity for it even when decoded.
+        """No usage entity: STA_LASTUSAGE is uncalibrated on the HTV157B and HTP115FRF, absent on the HTP160FRF.
 
         Asserted per model rather than once, because the water-usage entity
         is a per-model registration; only the HTV113FRF and HTV145FRF have an
@@ -1776,6 +1781,17 @@ class TestSingleOutletTimerDispatch:
         assert len(usage) == 1
         assert usage[0].native_value * 3.785411784 == pytest.approx(228.2, abs=0.05)
         assert usage[0].extra_state_attributes["last_usage_counts"] == 2282
+
+    @pytest.mark.asyncio
+    async def test_real_htv113frf_frame_builds_water_used_reading_zero(self):
+        """The committed idle frame decodes through the real path to a Water Used entity at 0 counts."""
+        decoded = _coord_module._decode_subdevice_payload(models.HTV113FRF, SAMPLE_HTV113_IDLE_PAYLOAD)
+        captured = await self._setup(self._timer_entry(models.HTV113FRF, decoded))
+
+        usage = [e for e in captured if isinstance(e, RainPointZoneWaterUsageSensor)]
+        assert len(usage) == 1
+        assert usage[0].extra_state_attributes["last_usage_counts"] == 0
+        assert usage[0].native_value == 0
 
     @pytest.mark.asyncio
     async def test_htv145frf_without_a_usage_record_still_gets_a_usage_entity(self):

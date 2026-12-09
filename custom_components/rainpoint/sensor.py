@@ -246,7 +246,7 @@ def _make_single_outlet_timer_entities(coordinator, key, info, base_slug):
     it.
 
     No water-usage entity here: STA_LASTUSAGE's unit is uncalibrated on the
-    HTV157B, HTP160FRF and HTP115FRF. The HTV113FRF and HTV145FRF get one from
+    HTV157B and HTP115FRF, and the HTP160FRF frame carries none. The HTV113FRF and HTV145FRF get one from
     _make_htv145frf_entities.
 
     The zone comes from the decoded payload rather than the model name, the
