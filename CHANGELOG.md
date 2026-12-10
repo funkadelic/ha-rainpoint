@@ -2,6 +2,41 @@
 
 All notable changes to the RainPoint Cloud integration will be documented in this file.
 
+## [1.30.0](https://github.com/funkadelic/ha-rainpoint/compare/v1.29.0...v1.30.0) (2026-12-10)
+
+### What's new
+
+**Water used on the HTV113FRF**
+
+The HTV113FRF now has a Water Used sensor, like the HTV145FRF. Its readings match the RainPoint app.
+
+**Battery State sensor**
+
+Every device with a Battery Low sensor now also has a Battery State diagnostic sensor. It reads OK, Low, or Too low to operate. Too low to operate is the reading the RainPoint app shows as "Battery too low to operate".
+
+### What's new in aiorainpoint 1.1.0
+
+**Lowest battery reading recognized**
+
+aiorainpoint now recognizes the lowest battery reading instead of treating it as unknown. Battery Low turns on at that reading, where it used to show unknown, and Battery State shows it as Too low to operate.
+
+### Thanks
+
+Thanks to **@riaandutoit00-blip** for checking the HTV113FRF water readings against the app and reporting what the app shows for a low battery.
+
+As always, if your device is missing support, please [submit a ticket](https://github.com/funkadelic/ha-rainpoint/issues/new?template=new_device.yml) so that it can be added.
+
+
+### Added
+
+* add battery state sensor ([#378](https://github.com/funkadelic/ha-rainpoint/issues/378)) ([7f6bf47](https://github.com/funkadelic/ha-rainpoint/commit/7f6bf4703e7d73e26070a26f385cf22f2e4d7a10))
+* add water used sensor to HTV113FRF ([#375](https://github.com/funkadelic/ha-rainpoint/issues/375)) ([1dbb34e](https://github.com/funkadelic/ha-rainpoint/commit/1dbb34e9d1dc650ad00573b1803c1c828d38f0dd))
+
+
+### Fixed
+
+* **deps:** bump aiorainpoint to 1.1.0 ([#377](https://github.com/funkadelic/ha-rainpoint/issues/377)) ([bae5cf4](https://github.com/funkadelic/ha-rainpoint/commit/bae5cf4748c0f3c6ce044ae0144987bdb73585dd))
+
 ## [1.29.0](https://github.com/funkadelic/ha-rainpoint/compare/v1.28.0...v1.29.0) (2026-12-08)
 
 ### What's new
