@@ -4851,21 +4851,24 @@ class TestBatteryStateTimeline:
         """No value (None data) or a partial frame with no battery flag first, then a flag-3 frame."""
         coordinator, client, captured = await self._start(first_value)
         state, low = self._battery(captured)
-        assert state == [] and low == []
+        assert state == []
+        assert low == []
 
         client.get_multiple_device_status.return_value = _htv113_status(SAMPLE_HTV113_IDLE_PAYLOAD)
         with patch.object(coord_module, "async_create"):
             await coordinator.async_refresh()
 
         state, low = self._battery(captured)
-        assert len(state) == 1 and len(low) == 1
+        assert len(state) == 1
+        assert len(low) == 1
         assert state[0].native_value == "too_low_to_operate"
         assert low[0].is_on is True
 
         with patch.object(coord_module, "async_create"):
             await coordinator.async_refresh()
         state, low = self._battery(captured)
-        assert len(state) == 1 and len(low) == 1
+        assert len(state) == 1
+        assert len(low) == 1
 
     @pytest.mark.asyncio
     async def test_silent_three_polls_then_reporting_adds_both_together(self):
@@ -4883,7 +4886,8 @@ class TestBatteryStateTimeline:
             await coordinator.async_refresh()
 
         state, low = self._battery(captured)
-        assert len(state) == 1 and len(low) == 1
+        assert len(state) == 1
+        assert len(low) == 1
         assert state[0].native_value == "too_low_to_operate"
 
     @pytest.mark.asyncio
