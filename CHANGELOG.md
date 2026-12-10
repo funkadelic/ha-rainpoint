@@ -12,7 +12,13 @@ The HTV113FRF now has a Water Used sensor, like the HTV145FRF. Its readings matc
 
 **Battery State sensor**
 
-Every device with a Battery Low sensor now also has a Battery State diagnostic sensor. It reads OK, Low, or Too low to operate. Too low to operate is the reading the RainPoint app shows as "Battery too low to operate". Battery Low used to show unknown at that reading and now turns on.
+Every device with a Battery Low sensor now also has a Battery State diagnostic sensor. It reads OK, Low, or Too low to operate. Too low to operate is the reading the RainPoint app shows as "Battery too low to operate".
+
+### What's new in aiorainpoint 1.1.0
+
+**Lowest battery reading recognized**
+
+aiorainpoint now recognizes the lowest battery reading instead of treating it as unknown. Battery Low turns on at that reading, where it used to show unknown, and Battery State shows it as Too low to operate.
 
 ### Thanks
 
