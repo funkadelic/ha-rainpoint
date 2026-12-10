@@ -4891,23 +4891,57 @@ class TestBatteryStateTimeline:
         assert state[0].native_value == "too_low_to_operate"
 
     @pytest.mark.asyncio
-    async def test_sweep_handles_two_sensor_adders_per_key(self):
-        """Both sensor adders resolve for one key; a failed Battery State row is held by its adder alone."""
+    async def _sweep_setup(self):
         coordinator, *_ = await self._start(SAMPLE_HTV113_IDLE_PAYLOAD)
         key = "100_200_1"
         adders = late_adders(coordinator.hass.data[DOMAIN]["e1"])
         sensor_adders = [a for a in adders if a.domain == "sensor"]
         assert len(sensor_adders) == 2
-        battery_pair = ("sensor", "rainpoint_100_200_1_battery_state")
-
-        doomed, resolved = _resolve_doomed_rows(adders, key)
-        assert battery_pair in doomed
-        assert all(a in resolved for a in sensor_adders)
-
         main = next(a for a in sensor_adders if not isinstance(a, LateEntityAdder))
         battery = next(a for a in sensor_adders if isinstance(a, LateEntityAdder))
+        doomed, resolved = _resolve_doomed_rows(adders, key)
+        battery_pair = ("sensor", "rainpoint_100_200_1_battery_state")
+        assert battery_pair in doomed
+        assert all(a in resolved for a in sensor_adders)
+        # Both adders really hold ids, so "empty after" below means something.
+        main_ids = main.ledger.unique_ids_for(key)
+        assert main_ids
+        assert battery_pair[1] not in main_ids
+        assert key in main._keys_with_model_entities
+        assert battery.ledger.unique_ids_for(key) == {battery_pair[1]}
+        assert battery._emitted == {battery_pair[1]}
+        return key, main, battery, doomed, resolved, battery_pair, main_ids
+
+    async def test_sweep_handles_two_sensor_adders_per_key(self):
+        """Both sensor adders resolve for one key; a failed Battery State row is held by its adder alone."""
+        key, main, battery, doomed, resolved, battery_pair, _ = await self._sweep_setup()
+
         _drop_removed_bookkeeping(key, resolved, doomed, frozenset(doomed), {battery_pair})
 
         assert main.ledger.unique_ids_for(key) == frozenset()
         assert key not in main._keys_with_model_entities
         assert battery.ledger.unique_ids_for(key) == {battery_pair[1]}
+        assert battery._emitted == {battery_pair[1]}
+
+    async def test_sweep_releases_battery_id_when_a_main_row_fails(self):
+        """A failed main-adder row is held by the main adder; the Battery State adder releases its own id."""
+        key, main, battery, doomed, resolved, _, main_ids = await self._sweep_setup()
+        failed_pair = ("sensor", sorted(main_ids)[0])
+
+        _drop_removed_bookkeeping(key, resolved, doomed, frozenset(doomed), {failed_pair})
+
+        assert failed_pair[1] in main.ledger.unique_ids_for(key)
+        assert key in main._keys_with_model_entities
+        assert battery.ledger.unique_ids_for(key) == frozenset()
+        assert battery._emitted == set()
+
+    async def test_sweep_releases_both_adders_without_failures(self):
+        """No failed rows: both sensor adders end empty."""
+        key, main, battery, doomed, resolved, _, _ = await self._sweep_setup()
+
+        _drop_removed_bookkeeping(key, resolved, doomed, frozenset(doomed), set())
+
+        assert main.ledger.unique_ids_for(key) == frozenset()
+        assert key not in main._keys_with_model_entities
+        assert battery.ledger.unique_ids_for(key) == frozenset()
+        assert battery._emitted == set()
