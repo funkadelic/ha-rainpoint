@@ -2192,8 +2192,8 @@ def _drop_removed_bookkeeping(
     dropping the entity.
 
     kept_ids is scoped by the adder's declared domain, so the two sensor
-    adders both see a failed sensor id. That errs in the safe direction: each
-    adder's forget intersects it with the ids it actually holds.
+    adders both see a failed sensor id. That is safe, because each adder's
+    forget intersects it with the ids that adder holds.
     """
     if failed:
         _LOGGER.warning(

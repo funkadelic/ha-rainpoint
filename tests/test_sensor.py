@@ -4903,7 +4903,7 @@ class TestBatteryStateTimeline:
         battery_pair = ("sensor", "rainpoint_100_200_1_battery_state")
         assert battery_pair in doomed
         assert all(a in resolved for a in sensor_adders)
-        # Both adders really hold ids, so "empty after" below means something.
+        # Both adders hold ids before the sweep, so the empty-after asserts below can fail.
         main_ids = main.ledger.unique_ids_for(key)
         assert main_ids
         assert battery_pair[1] not in main_ids
