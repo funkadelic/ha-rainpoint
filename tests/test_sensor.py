@@ -9,8 +9,10 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from aiorainpoint import (
+    BATTERY_FLAG_STATES,
     SINGLE_OUTLET_GALLONS_PER_COUNT,
     RainPointApiError,
+    battery_flag_state,
     decode_generic,
     decode_htv213frf_valve,
     models,
@@ -20,20 +22,30 @@ from homeassistant.const import UnitOfTime
 from homeassistant.helpers.entity import EntityCategory
 
 from custom_components.rainpoint import (
-    coordinator as _coord_module,
+    _drop_removed_bookkeeping,
+    _resolve_doomed_rows,
+    binary_sensor as binary_sensor_module,
+    coordinator as coord_module,
     generic_control as generic_control_module,
     generic_entities as generic_entities_module,
 )
+from custom_components.rainpoint.binary_sensor import RainPointBatteryLowBinarySensor
 from custom_components.rainpoint.const import (
     CONF_GENERIC_ENTITIES_ENABLED,
     CONF_HIDS,
     DOMAIN,
     GENERIC_UNIQUE_ID_MARKER,
 )
-from custom_components.rainpoint.coordinator import DECODE_ERROR_DATA_TYPE, SILENT_DATA_TYPE, RainPointCoordinator
-from custom_components.rainpoint.entity import late_adders, register_late_adder
+from custom_components.rainpoint.coordinator import (
+    DECODE_ERROR_DATA_TYPE,
+    SILENT_DATA_TYPE,
+    SILENT_DEBOUNCE_POLLS,
+    RainPointCoordinator,
+)
+from custom_components.rainpoint.entity import LateEntityAdder, late_adders, register_late_adder
 from custom_components.rainpoint.sensor import (
     DisplayHubReadingSensor,
+    RainPointBatteryStateSensor,
     RainPointCatalogReadingsSensor,
     RainPointCO2HighSensor,
     RainPointCO2HumiditySensor,
@@ -81,6 +93,7 @@ from custom_components.rainpoint.sensor import (
     RainPointZoneRunDurationSensor,
     RainPointZoneStateSensor,
     RainPointZoneWaterUsageSensor,
+    _build_battery_state_entities,
     _create_hub_entities,
     _create_sensor_entities,
     _factory_for,
@@ -1786,7 +1799,7 @@ class TestSingleOutletTimerDispatch:
     @pytest.mark.asyncio
     async def test_real_htv113frf_frame_builds_water_used_reading_zero(self):
         """The committed idle frame decodes through the real path to a Water Used entity at 0 counts."""
-        decoded = _coord_module._decode_subdevice_payload(models.HTV113FRF, SAMPLE_HTV113_IDLE_PAYLOAD)
+        decoded = coord_module._decode_subdevice_payload(models.HTV113FRF, SAMPLE_HTV113_IDLE_PAYLOAD)
         captured = await self._setup(self._timer_entry(models.HTV113FRF, decoded))
 
         usage = [e for e in captured if isinstance(e, RainPointZoneWaterUsageSensor)]
@@ -3325,7 +3338,7 @@ class TestSilentEntityAppearsWithinTheSession:
 
         assert captured == []
         assert coordinator._listeners
-        entry.async_on_unload.assert_called_once()
+        assert entry.async_on_unload.call_count == 2
 
     @pytest.mark.asyncio
     async def test_late_added_not_reporting_entity_has_no_via_device(self):
@@ -3389,7 +3402,8 @@ class TestLateSensorEntityAdder:
         captured = []
         async_add_entities = MagicMock(side_effect=lambda ents, **kw: captured.extend(ents))
         await async_setup_entry(hass, entry, async_add_entities)
-        listener = coordinator.async_add_listener.call_args[0][0]
+        # The first listener is the main adder's; the second is Battery State's.
+        listener = coordinator.async_add_listener.call_args_list[0][0][0]
         return coordinator, captured, async_add_entities, listener
 
     @pytest.mark.asyncio
@@ -3486,7 +3500,7 @@ class TestLateSensorEntityAdder:
         key = "100_200_1"
         coordinator, captured, _add, listener = await self._setup({})
         assert captured == []
-        coordinator.async_add_listener.assert_called_once()
+        assert coordinator.async_add_listener.call_count == 2
 
         coordinator.data["sensors"][key] = self._silent_entry()
         listener()
@@ -3750,8 +3764,10 @@ class TestSensorAdderRegistration:
         await async_setup_entry(hass, entry, MagicMock())
 
         registered = late_adders(hass.data[DOMAIN][entry.entry_id])
-        assert len(registered) == 1
+        assert len(registered) == 2
         assert isinstance(registered[0], _LateSensorEntityAdder)
+        assert isinstance(registered[1], LateEntityAdder)
+        assert {a.domain for a in registered} == {"sensor"}
 
     @pytest.mark.asyncio
     async def test_a_second_platforms_registration_appends(self):
@@ -4707,3 +4723,225 @@ class TestFactoryEntityWiring:
         assert len(entities) == 1
         self._assert_all_wired(entities, key, coordinator)
         assert entities[0].native_value == "Unsupported: SOME_MODEL"
+
+
+# ---------------------------------------------------------------------------
+# Battery state sensor
+# ---------------------------------------------------------------------------
+
+
+def _battery_info(flag, model=models.HCS044FRF, addr=1, **data):
+    return make_sensor_entry(hid=100, mid=200, addr=addr, model=model, data={"type": "valve_hub", "battery_flag": flag, **data})
+
+
+class TestBatteryStateSensor:
+    """The STA_BAT enum sensor and its gate."""
+
+    @pytest.mark.parametrize(
+        ("flag", "expected"),
+        [(1, "ok"), (2, "low"), (3, "too_low_to_operate"), (4, None), (None, None)],
+    )
+    def test_native_value_follows_the_flag(self, flag, expected):
+        info = _battery_info(flag if flag is not None else 1)
+        info["data"]["battery_flag"] = flag
+        sensor = RainPointBatteryStateSensor(
+            MagicMock(data=make_coordinator_data(sensors={"100_200_1": info})), "100_200_1", info, "100_200_1"
+        )
+        assert sensor.native_value == expected
+
+    def test_shape(self):
+        info = _battery_info(2)
+        sensor = RainPointBatteryStateSensor(MagicMock(), "100_200_1", info, "100_200_1")
+        assert sensor._attr_unique_id == "rainpoint_100_200_1_battery_state"
+        assert sensor._attr_device_class is SensorDeviceClass.ENUM
+        assert sensor._attr_options == list(BATTERY_FLAG_STATES)
+        assert sensor._attr_translation_key == "battery_state"
+        assert sensor._attr_entity_category == EntityCategory.DIAGNOSTIC
+        assert getattr(sensor, "_attr_state_class", None) is None
+
+    def test_no_data_reads_unknown(self):
+        info = dict(_battery_info(2), data=None)
+        sensor = RainPointBatteryStateSensor(
+            MagicMock(data=make_coordinator_data(sensors={"100_200_1": info})), "100_200_1", info, "100_200_1"
+        )
+        assert sensor.native_value is None
+
+    def test_translations_declare_every_option(self):
+        import json
+        from pathlib import Path
+
+        import custom_components.rainpoint as pkg
+
+        en = json.loads((Path(pkg.__file__).parent / "translations" / "en.json").read_text(encoding="utf-8"))
+        node = en["entity"]["sensor"]["battery_state"]
+        assert node["name"] == "Battery State"
+        assert set(node["state"]) == set(RainPointBatteryStateSensor._attr_options)
+
+    def test_htv113_captured_frame_reads_too_low_to_operate(self):
+        """The committed HTV113FRF capture carries flag 3 through the real decode path."""
+        decoded = coord_module._decode_subdevice_payload(models.HTV113FRF, SAMPLE_HTV113_IDLE_PAYLOAD)
+        info = make_sensor_entry(model=models.HTV113FRF, data=decoded)
+        (sensor,) = _build_battery_state_entities(
+            MagicMock(data=make_coordinator_data(sensors={"100_200_1": info})), "100_200_1", info
+        )
+        assert sensor.native_value == "too_low_to_operate"
+
+    def test_every_mapped_flag_is_a_declared_option(self):
+        """A state the library adds must not reach an ENUM sensor undeclared."""
+        mapped = {battery_flag_state(f) for f in range(256)} - {None}
+        assert mapped <= set(RainPointBatteryStateSensor._attr_options)
+
+
+_HTV113_HUB_MID = 200
+
+
+def _htv113_devices():
+    return [
+        {
+            "mid": _HTV113_HUB_MID,
+            "name": "Hub A",
+            "deviceName": "d",
+            "productKey": "pk",
+            "homeName": "H",
+            "subDevices": [{"addr": 1, "name": "Timer", "model": models.HTV113FRF, "modelCode": 0, "softVer": "1"}],
+        }
+    ]
+
+
+def _htv113_status(value):
+    """One poll's status: the HTV113 entry carrying value, or no entry at all when None."""
+    entries = [] if value is None else [{"id": "D01", "value": value, "time": 1785420002247}]
+    return [{"mid": _HTV113_HUB_MID, "subDeviceStatus": entries}]
+
+
+class TestBatteryStateTimeline:
+    """Real coordinator, both platforms set up once, then further refreshes."""
+
+    async def _start(self, first_value):
+        client = AsyncMock()
+        client.get_devices_by_hid.return_value = _htv113_devices()
+        client.get_multiple_device_status.return_value = _htv113_status(first_value)
+        entry = MagicMock()
+        entry.entry_id = "e1"
+        entry.data = {CONF_HIDS: [100]}
+        entry.options = {}
+        hass = MagicMock()
+        hass.data = {DOMAIN: {"e1": {}}}
+        coordinator = RainPointCoordinator(hass, client, entry)
+        hass.data[DOMAIN]["e1"]["coordinator"] = coordinator
+
+        with patch.object(coord_module, "async_create"):
+            await coordinator.async_config_entry_first_refresh()
+            captured: list = []
+            add = MagicMock(side_effect=lambda ents, **kw: captured.extend(ents))
+            await async_setup_entry(hass, entry, add)
+            await binary_sensor_module.async_setup_entry(hass, entry, add)
+        return coordinator, client, captured
+
+    @staticmethod
+    def _battery(captured):
+        return (
+            [e for e in captured if isinstance(e, RainPointBatteryStateSensor)],
+            [e for e in captured if isinstance(e, RainPointBatteryLowBinarySensor)],
+        )
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("first_value", ["", "10#00"])
+    async def test_unusable_first_frame_then_flag_adds_both_together(self, first_value):
+        """No value (None data) or a partial frame with no battery flag first, then a flag-3 frame."""
+        coordinator, client, captured = await self._start(first_value)
+        state, low = self._battery(captured)
+        assert state == []
+        assert low == []
+
+        client.get_multiple_device_status.return_value = _htv113_status(SAMPLE_HTV113_IDLE_PAYLOAD)
+        with patch.object(coord_module, "async_create"):
+            await coordinator.async_refresh()
+
+        state, low = self._battery(captured)
+        assert len(state) == 1
+        assert len(low) == 1
+        assert state[0].native_value == "too_low_to_operate"
+        assert low[0].is_on is True
+
+        with patch.object(coord_module, "async_create"):
+            await coordinator.async_refresh()
+        state, low = self._battery(captured)
+        assert len(state) == 1
+        assert len(low) == 1
+
+    @pytest.mark.asyncio
+    async def test_silent_three_polls_then_reporting_adds_both_together(self):
+        """Neither appears while the device is absent or only Not Reporting."""
+        coordinator, client, captured = await self._start(None)
+        assert self._battery(captured) == ([], [])
+
+        with patch.object(coord_module, "async_create"):
+            for _ in range(SILENT_DEBOUNCE_POLLS):
+                await coordinator.async_refresh()
+                assert self._battery(captured) == ([], [])
+
+            assert any(isinstance(e, RainPointNotReportingSensor) for e in captured)
+            client.get_multiple_device_status.return_value = _htv113_status(SAMPLE_HTV113_IDLE_PAYLOAD)
+            await coordinator.async_refresh()
+
+        state, low = self._battery(captured)
+        assert len(state) == 1
+        assert len(low) == 1
+        assert state[0].native_value == "too_low_to_operate"
+
+    @pytest.mark.asyncio
+    async def _sweep_setup(self):
+        coordinator, *_ = await self._start(SAMPLE_HTV113_IDLE_PAYLOAD)
+        key = "100_200_1"
+        adders = late_adders(coordinator.hass.data[DOMAIN]["e1"])
+        sensor_adders = [a for a in adders if a.domain == "sensor"]
+        assert len(sensor_adders) == 2
+        main = next(a for a in sensor_adders if not isinstance(a, LateEntityAdder))
+        battery = next(a for a in sensor_adders if isinstance(a, LateEntityAdder))
+        doomed, resolved = _resolve_doomed_rows(adders, key)
+        battery_pair = ("sensor", "rainpoint_100_200_1_battery_state")
+        assert battery_pair in doomed
+        assert all(a in resolved for a in sensor_adders)
+        # Both adders hold ids before the sweep, so the empty-after asserts below can fail.
+        main_ids = main.ledger.unique_ids_for(key)
+        assert main_ids
+        assert battery_pair[1] not in main_ids
+        assert key in main._keys_with_model_entities
+        assert battery.ledger.unique_ids_for(key) == {battery_pair[1]}
+        assert battery._emitted == {battery_pair[1]}
+        return key, main, battery, doomed, resolved, battery_pair, main_ids
+
+    async def test_sweep_handles_two_sensor_adders_per_key(self):
+        """Both sensor adders resolve for one key; a failed Battery State row is held by its adder alone."""
+        key, main, battery, doomed, resolved, battery_pair, _ = await self._sweep_setup()
+
+        _drop_removed_bookkeeping(key, resolved, doomed, frozenset(doomed), {battery_pair})
+
+        assert main.ledger.unique_ids_for(key) == frozenset()
+        assert key not in main._keys_with_model_entities
+        assert battery.ledger.unique_ids_for(key) == {battery_pair[1]}
+        assert battery._emitted == {battery_pair[1]}
+
+    async def test_sweep_releases_battery_id_when_a_main_row_fails(self):
+        """A failed main-adder row is held by the main adder; the Battery State adder releases its own id."""
+        key, main, battery, doomed, resolved, _, main_ids = await self._sweep_setup()
+        failed_pair = ("sensor", sorted(main_ids)[0])
+
+        _drop_removed_bookkeeping(key, resolved, doomed, frozenset(doomed), {failed_pair})
+
+        assert failed_pair[1] in main.ledger.unique_ids_for(key)
+        assert key in main._keys_with_model_entities
+        assert battery.ledger.unique_ids_for(key) == frozenset()
+        assert battery._emitted == set()
+
+    async def test_sweep_releases_both_adders_without_failures(self):
+        """No failed rows: both sensor adders end empty."""
+        key, main, battery, doomed, resolved, _, _ = await self._sweep_setup()
+
+        _drop_removed_bookkeeping(key, resolved, doomed, frozenset(doomed), set())
+
+        assert main.ledger.unique_ids_for(key) == frozenset()
+        assert key not in main._keys_with_model_entities
+        assert battery.ledger.unique_ids_for(key) == frozenset()
+        assert battery._emitted == set()

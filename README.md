@@ -55,18 +55,18 @@ This integration supports RainPoint Smart+ device families, including:
 
 | Family | Examples | Entities Created |
 | ------ | -------- | ---------------- |
-| Valve hubs | HTV245FRF*, HTV213FRF, HTV345FRF, HTV405FRF, HTV445FRF*, HTV0540FRF | Valve per zone, duration number per zone, run duration sensor per zone, water used sensor per zone, battery low, signal strength |
-| Single-outlet timers | HTV113FRF, HTV145FRF, HTV157B, HTP160FRF, HTP115FRF* | Valve, duration number, run duration sensor, water used sensor (HTV113FRF and HTV145FRF only), battery low, signal strength |
-| Soil sensors | HCS021FRF, HCS026FRF*, HCS005FRF, HCS024FRF-V1 | Moisture, temperature, illuminance, battery low, signal strength |
+| Valve hubs | HTV245FRF*, HTV213FRF, HTV345FRF, HTV405FRF, HTV445FRF*, HTV0540FRF | Valve per zone, duration number per zone, run duration sensor per zone, water used sensor per zone, battery low, battery state, signal strength |
+| Single-outlet timers | HTV113FRF, HTV145FRF, HTV157B, HTP160FRF, HTP115FRF* | Valve, duration number, run duration sensor, water used sensor (HTV113FRF and HTV145FRF only), battery low, battery state, signal strength |
+| Soil sensors | HCS021FRF, HCS026FRF*, HCS005FRF, HCS024FRF-V1 | Moisture, temperature, illuminance, battery low, battery state, signal strength |
 | Rain sensors | HCS012ARF | Hourly / daily / weekly / total rainfall |
-| Rain detectors | HCS044FRF* | Rain detected, battery low, signal strength |
+| Rain detectors | HCS044FRF* | Rain detected, battery low, battery state, signal strength |
 | Temperature & humidity | HCS014ARF | Temperature, humidity |
 | Weather stations | HWS019WRF-V2 | Display hub diagnostics |
-| Pool sensors | HCS0528ARF*, HCS0565ARF*, HCS015ARF | Pool temperature, battery low |
+| Pool sensors | HCS0528ARF*, HCS0565ARF*, HCS015ARF | Pool temperature, battery low, battery state |
 | Pool + ambient sensors | HCS015ARF+ | Pool temperature, ambient temperature, humidity |
 | CO2 / env sensors | HCS0530THO | CO2, temperature, humidity |
-| Flow meters | HCS008FRF* | Live flow rate, water used and run length for the current and last run, water used today and in total, battery low, signal strength |
-| Bluetooth valves | HTV210B* (hub-paired) | Battery low, signal strength, per-zone open/closed state, per-zone open/close control and run duration, transmission power |
+| Flow meters | HCS008FRF* | Live flow rate, water used and run length for the current and last run, water used today and in total, battery low, battery state, signal strength |
+| Bluetooth valves | HTV210B* (hub-paired) | Battery low, battery state, signal strength, per-zone open/closed state, per-zone open/close control and run duration, transmission power |
 | Irrigation controllers | HIC801W*, HIC1208W | Valve per station, duration number per station, current watering station, a watering sensor per station, current run length and end time, program stations and stations completed |
 
 \* A model marked with an asterisk has been validated against the hardware itself, by one of three routes: on the maintainer's own devices, by an owner who ran the release and confirmed the readings and controls matched what the device was doing, or by an owner whose diagnostics file let a decoded reading be checked against the value the RainPoint app showed for the same device. Every other model is supported from captured payloads alone, which is enough to decode a reading but not to confirm it against the hardware.
@@ -190,6 +190,7 @@ For each device the coordinator discovers, the integration creates:
 | **Station watering** | One binary sensor per HIC801W or HIC1208W station, on while that station is watering. |
 | **Rain Detected** | One binary sensor per HCS044FRF, on while the sensor is wet. |
 | **Battery Low** | One binary sensor per device that reports a battery condition, on while its cells are low. The temperature/humidity and CO2 sensors report no battery condition, so they get none. This replaces the old battery percentage entities under a new ID, so repoint any automation that used one. |
+| **Battery State** | Diagnostic sensor on every device that gets Battery Low. Reads OK when the battery is fine, Low when it is running down, and Too low to operate at the lowest reading, which the RainPoint app has shown as "Battery too low to operate". Battery Low is on for both Low and Too low to operate. |
 | **Valve** | One per zone on the listed valve models (including a hub-paired HTV210B) and one per HIC801W or HIC1208W station. |
 | **Run duration** | One number per zone or station, 1 to 60 minutes, applied to the next run. A change made while that zone is watering is refused. |
 | **RSSI, Firmware Version** | Hub diagnostic sensors. |

@@ -7,8 +7,10 @@ from datetime import UTC, datetime
 from typing import Any, cast
 
 from aiorainpoint import (
+    BATTERY_FLAG_STATES,
     SINGLE_OUTLET_GALLONS_PER_COUNT,
     USAGE_GALLONS_PER_COUNT,
+    battery_flag_state,
     get_catalog_entry,
     get_catalog_variant_codes,
     is_ascii_payload,
@@ -50,6 +52,7 @@ from .diagnostic_sensors import (
 )
 from .entity import (
     EmittedEntityLedger,
+    LateEntityAdder,
     RainPointSubDeviceEntity,
     register_late_adder,
     sub_device_attributes,
@@ -633,6 +636,16 @@ async def async_setup_entry(
     # adder what it created for a key that later vanishes.
     register_late_adder(data, adder)
 
+    # Id-indexed like Battery Low, so a key whose first frame carries no flag
+    # still gains the entity on a later poll.
+    battery_adder = LateEntityAdder(
+        coordinator,
+        async_add_entities,
+        lambda key, info: _build_battery_state_entities(coordinator, key, info),
+        "sensor",
+    )
+    register_late_adder(data, battery_adder)
+
     entities: list[SensorEntity] = []
     entities.extend(_create_hub_entities(coordinator, hubs_cfg))
     for key, info in sensors_cfg.items():
@@ -640,6 +653,7 @@ async def async_setup_entry(
         # bookkeeping the listener reads, which is what keeps the two paths
         # from ever offering the same unique_id twice.
         entities.extend(adder.collect(key, info))
+        entities.extend(battery_adder.collect(key, info))
 
     # The push last-message age entity only exists when push is enabled (it reads
     # the MQTT client's liveness clock, not coordinator.data).
@@ -655,6 +669,16 @@ async def async_setup_entry(
     # first poll produces zero entities here, and that is precisely the install
     # the late-add path exists for.
     entry.async_on_unload(coordinator.async_add_listener(adder.async_on_coordinator_update))
+    entry.async_on_unload(coordinator.async_add_listener(battery_adder.async_on_coordinator_update))
+
+
+def _build_battery_state_entities(coordinator: RainPointCoordinator, key: str, info: dict) -> list:
+    """Return the battery state sensor for any non-silent key whose frame carries STA_BAT."""
+    data = info.get("data") or {}
+    if data.get("type") == SILENT_DATA_TYPE or data.get("battery_flag") is None:
+        return []
+    base_slug = f"{info.get('hid', '')}_{info.get('mid', '')}_{info.get('addr', '')}"
+    return [RainPointBatteryStateSensor(coordinator, key, info, base_slug)]
 
 
 class RainPointSensorBase(RainPointSubDeviceEntity, SensorEntity):
@@ -1667,6 +1691,26 @@ class RainPointCatalogReadingsSensor(RainPointSensorBase):
             attrs["declared_not_received"] = [name for name in declared if name not in received]
         attrs["decoded_keys"] = sorted(self._sensor_data or {})
         return attrs
+
+
+class RainPointBatteryStateSensor(RainPointSensorBase):
+    """STA_BAT as ok, low or too low to operate; unknown on any unmapped value."""
+
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_options: list[str] = list(BATTERY_FLAG_STATES)  # noqa: RUF012
+    _attr_translation_key = "battery_state"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, coordinator, sensor_key, sensor_info, base_slug):
+        """Bind to one sub-device key."""
+        super().__init__(coordinator, sensor_key, sensor_info, base_slug)
+        self._attr_unique_id = f"rainpoint_{base_slug}_battery_state"
+
+    @property
+    def native_value(self) -> str | None:
+        """Return the state for the flag, or None when it is missing or unmapped."""
+        data = self._sensor_data
+        return battery_flag_state(data.get("battery_flag")) if data else None
 
 
 class RainPointRawPayloadSensor(RainPointSensorBase):

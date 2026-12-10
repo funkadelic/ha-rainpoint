@@ -2180,19 +2180,20 @@ def _drop_removed_bookkeeping(
     time, which Home Assistant rejects outright.
 
     Held per id rather than per key wherever the adder's own bookkeeping can
-    express it, which is not uniform across the three. LateEntityAdder, which
-    serves the valve and number platforms, is id-indexed on both halves, so a
-    partial failure costs it only the ids it names and a returning key gets
-    every other entity back without a reload. _LateSensorEntityAdder's two
-    add-once marks are the sensor key itself, so it holds a key with any
-    failed row whole; that is the coarser cost and the recoverable one, since
-    a returning key gains nothing there until a reload while releasing a live
-    id is a collision Home Assistant answers by dropping the entity.
+    express it, which is not uniform across the three. LateEntityAdder, used
+    by the binary_sensor, number, select, update and valve platforms and the
+    sensor Battery State entity, is id-indexed on both halves, so a partial
+    failure costs it only the ids it names and a returning key gets every
+    other entity back without a reload.
+    _LateSensorEntityAdder's two add-once marks are the sensor key itself, so
+    it holds a key with any failed row whole; that is the coarser cost and
+    the recoverable one, since a returning key gains nothing there until a
+    reload while releasing a live id is a collision Home Assistant answers by
+    dropping the entity.
 
-    kept_ids is scoped by the adder's declared domain, which over-approximates
-    only if two adders ever come to share one. That errs in the safe
-    direction: the extra ids are held rather than released, and the ledger
-    keeps only ids the key actually holds.
+    kept_ids is scoped by the adder's declared domain, so the two sensor
+    adders both see a failed sensor id. That is safe, because each adder's
+    forget intersects it with the ids that adder holds.
     """
     if failed:
         _LOGGER.warning(
