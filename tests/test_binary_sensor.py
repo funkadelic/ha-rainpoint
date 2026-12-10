@@ -347,9 +347,9 @@ def _battery_entry(flag, hid=100, mid=200, addr=1):
 class TestBatteryLowBinarySensor:
     """The low-battery entity and the guards on its factory."""
 
-    @pytest.mark.parametrize(("flag", "expected"), [(1, False), (2, True), (0, None), (3, None)])
+    @pytest.mark.parametrize(("flag", "expected"), [(1, False), (2, True), (3, True), (0, None), (4, None)])
     def test_is_on_follows_the_flag(self, flag, expected):
-        """Flag 2 reads low, 1 reads normal, and an unmapped value reads unknown."""
+        """Flags 2 and 3 read low, 1 reads normal, and an unmapped value reads unknown."""
         sensor_key = "100_200_1"
         entry = _battery_entry(flag)
         coordinator = MagicMock()
