@@ -2,6 +2,19 @@
 
 All notable changes to the RainPoint Cloud integration will be documented in this file.
 
+## [1.30.0](https://github.com/funkadelic/ha-rainpoint/compare/v1.29.0...v1.30.0) (2026-12-10)
+
+
+### Added
+
+* add battery state sensor ([#378](https://github.com/funkadelic/ha-rainpoint/issues/378)) ([7f6bf47](https://github.com/funkadelic/ha-rainpoint/commit/7f6bf4703e7d73e26070a26f385cf22f2e4d7a10))
+* add water used sensor to HTV113FRF ([#375](https://github.com/funkadelic/ha-rainpoint/issues/375)) ([1dbb34e](https://github.com/funkadelic/ha-rainpoint/commit/1dbb34e9d1dc650ad00573b1803c1c828d38f0dd))
+
+
+### Fixed
+
+* **deps:** bump aiorainpoint to 1.1.0 ([#377](https://github.com/funkadelic/ha-rainpoint/issues/377)) ([bae5cf4](https://github.com/funkadelic/ha-rainpoint/commit/bae5cf4748c0f3c6ce044ae0144987bdb73585dd))
+
 ## [1.29.0](https://github.com/funkadelic/ha-rainpoint/compare/v1.28.0...v1.29.0) (2026-12-08)
 
 ### What's new
