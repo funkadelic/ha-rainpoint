@@ -2,6 +2,16 @@
 
 All notable changes to the RainPoint Cloud integration will be documented in this file.
 
+## [1.30.1](https://github.com/funkadelic/ha-rainpoint/compare/v1.30.0...v1.30.1) (2026-12-19)
+
+
+### Other Changes
+
+* add a security policy ([#383](https://github.com/funkadelic/ha-rainpoint/issues/383)) ([56bb5a7](https://github.com/funkadelic/ha-rainpoint/commit/56bb5a70a590cca23200acf7709f1cfff94bc912))
+* auto-merge Dependabot patch updates ([#379](https://github.com/funkadelic/ha-rainpoint/issues/379)) ([3539a21](https://github.com/funkadelic/ha-rainpoint/commit/3539a21f407af3eeae259e206fc16c5f4a4d91e1))
+* bump googleapis/release-please-action ([#381](https://github.com/funkadelic/ha-rainpoint/issues/381)) ([20d63f2](https://github.com/funkadelic/ha-rainpoint/commit/20d63f2bed977399e17a891a5fe3e06517ad66b4))
+* bump pytest-homeassistant ([#382](https://github.com/funkadelic/ha-rainpoint/issues/382)) ([e2be108](https://github.com/funkadelic/ha-rainpoint/commit/e2be108669585e52e64d71836807a30c73457f25))
+
 ## [1.30.0](https://github.com/funkadelic/ha-rainpoint/compare/v1.29.0...v1.30.0) (2026-12-10)
 
 ### What's new
