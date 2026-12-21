@@ -25,7 +25,6 @@ from homeassistant.helpers.update_coordinator import (
 
 from .const import (
     CONF_HIDS,
-    CONF_PUSH_ENABLED,
     DEFAULT_SCAN_INTERVAL,
     EIGHT_STATION_CONTROLLERS,
     ISSUE_URL,
@@ -47,7 +46,8 @@ _LOGGER = logging.getLogger(__name__)
 
 STALE_VALVE_POLL_GUARD = timedelta(minutes=5)
 # Close to push's own renewal cadence. With the 120s poll the longest gap is
-# about 10 minutes, under the 16 minute floor even if one poll fails.
+# about 12 minutes even after a failed call, inside the shortest measured
+# subscription lifetime of 16 minutes.
 SUBSCRIBE_KEEPALIVE_INTERVAL = timedelta(minutes=8)
 
 
@@ -936,8 +936,8 @@ class RainPointCoordinator(DataUpdateCoordinator):
         self._entry = entry
         self._hids = entry.data.get(CONF_HIDS, [])
         self._time_source = time_source
-        # Toggling push reloads the entry, so reading the option once is enough.
-        self._push_enabled = entry.options.get(CONF_PUSH_ENABLED, True)
+        # Set by setup once a push client exists; push then renews the subscription itself.
+        self.push_active = False
         # When each hub's last subscribeStatus keep-alive succeeded, by mid.
         self._subscribed_at: dict[int, datetime] = {}
         self._notified_unknown_models: set[tuple[str | None, int | str | None]] = set()
@@ -1296,7 +1296,7 @@ class RainPointCoordinator(DataUpdateCoordinator):
             hub_connectivity: dict[int, dict] = {}
 
             if hubs:
-                if not self._push_enabled:
+                if not self.push_active:
                     await RainPointCoordinator._keep_hubs_subscribed(self, hubs)
                 status_by_mid = await RainPointCoordinator._fetch_status_by_mid(self, hubs)
 
@@ -1545,22 +1545,24 @@ class RainPointCoordinator(DataUpdateCoordinator):
         return hubs
 
     async def _keep_hubs_subscribed(self, hubs: list[dict]) -> None:
-        """Call subscribeStatus for each hub whose last one is due, when push is off.
+        """Call subscribeStatus for each hub whose last one is due, when no push client runs.
 
-        The cloud stops updating multipleDeviceStatus for a hub with no
+        The cloud can stop updating multipleDeviceStatus for a hub with no
         subscriber, and one call keeps it current for 16 to 32 minutes.
-        Push renews it itself. A failure is retried on the next poll.
+        A failure is retried after half the interval.
         """
         now = self._time_source()
         for hub in hubs:
             mid = hub["mid"]
+            device_name, product_key = hub.get("deviceName"), hub.get("productKey")
             last = self._subscribed_at.get(mid)
-            if not is_hub_record(hub) or (last is not None and now - last < SUBSCRIBE_KEEPALIVE_INTERVAL):
+            if not (device_name and product_key) or (last is not None and now - last < SUBSCRIBE_KEEPALIVE_INTERVAL):
                 continue
             try:
-                await self._client.get_subscribe_status(hub["deviceName"], hub["productKey"], mid, hub.get("hid"))
-            except (RainPointApiError, aiohttp.ClientError, TimeoutError) as err:
+                await self._client.get_subscribe_status(device_name, product_key, mid, hub.get("hid"))
+            except Exception as err:  # an optional call must never fail the poll
                 _LOGGER.debug("subscribeStatus keep-alive failed for mid=%s: %s", mid, _error_text(err))
+                self._subscribed_at[mid] = now - SUBSCRIBE_KEEPALIVE_INTERVAL / 2
                 continue
             self._subscribed_at[mid] = now
 

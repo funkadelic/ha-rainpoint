@@ -170,7 +170,7 @@ def _make_coord(hids=None):
         _aged_out_sensor_keys=frozenset(),
         _warned_empty_enumeration=set(),
         _warned_malformed_records=set(),
-        _push_enabled=True,
+        push_active=True,
         _subscribed_at={},
         data={},
         hass=mock_hass,
@@ -5338,7 +5338,7 @@ class TestCoordinatorConstructor:
         real_init = coord_mod.RainPointCoordinator.__dict__["__init__"]
 
         # Fake entry with known HIDs list
-        entry = SimpleNamespace(data={"hids": [11, 22, 33]}, options={"push_enabled": False})
+        entry = SimpleNamespace(data={"hids": [11, 22, 33]})
         hass = MagicMock()
         client = MagicMock()
 
@@ -5347,7 +5347,7 @@ class TestCoordinatorConstructor:
 
         assert instance._client is client
         assert instance._entry is entry
-        assert instance._push_enabled is False
+        assert instance.push_active is False
         assert instance._hids == [11, 22, 33]
         assert instance._notified_unknown_models == set()
         assert instance._last_valve_command_at == {}
@@ -5360,7 +5360,7 @@ class TestCoordinatorConstructor:
 
         real_init = coord_mod.RainPointCoordinator.__dict__["__init__"]
 
-        entry = SimpleNamespace(data={}, options={})  # no "hids" key
+        entry = SimpleNamespace(data={})  # no "hids" key
         hass = MagicMock()
         client = MagicMock()
         instance = object.__new__(coord_mod.RainPointCoordinator)
@@ -5659,7 +5659,7 @@ class TestSubscribeKeepAlive:
     @staticmethod
     def _poll_only_coord():
         coord, client = _make_coord(hids=[100])
-        coord._push_enabled = False
+        coord.push_active = False
         client.get_devices_by_hid.return_value = [_make_hub()]
         client.get_multiple_device_status.return_value = _make_status()
         return coord, client
@@ -5682,7 +5682,7 @@ class TestSubscribeKeepAlive:
         assert client.get_subscribe_status.await_count == 2
 
     @pytest.mark.asyncio
-    async def test_push_on_never_subscribes_from_the_poll(self):
+    async def test_a_running_push_client_means_the_poll_never_subscribes(self):
         """Push renews the subscription itself, so the poll leaves it alone."""
         coord, client = _make_coord(hids=[100])
         client.get_devices_by_hid.return_value = [_make_hub()]
@@ -5693,27 +5693,33 @@ class TestSubscribeKeepAlive:
         client.get_subscribe_status.assert_not_awaited()
 
     @pytest.mark.asyncio
-    async def test_bluetooth_wrapper_record_is_skipped(self):
-        """The wrapper record has no hub identity to subscribe with."""
+    @pytest.mark.parametrize("hub", [_wrapper_record(), {"mid": 200, "did": "d1", "subDevices": []}])
+    async def test_a_record_without_a_hub_identity_is_skipped(self, hub):
+        """The wrapper record, or any record missing deviceName or productKey, has nothing to subscribe with."""
         coord, client = self._poll_only_coord()
-        client.get_devices_by_hid.return_value = [_wrapper_record()]
+        client.get_devices_by_hid.return_value = [hub]
 
         await _run(coord)
 
         client.get_subscribe_status.assert_not_awaited()
 
     @pytest.mark.asyncio
-    @pytest.mark.parametrize("error", [RainPointApiError("code 1"), aiohttp.ClientError(), TimeoutError()])
-    async def test_a_failed_subscribe_does_not_fail_the_poll_and_retries_next_poll(self, error):
-        """A failure is logged and retried on the next poll, not after the interval."""
+    @pytest.mark.parametrize("error", [RainPointApiError("code 1"), aiohttp.ClientError(), TimeoutError(), ValueError()])
+    async def test_a_failed_subscribe_does_not_fail_the_poll_and_retries_after_half_the_interval(self, error):
+        """A failure never fails the poll and is retried after half the interval, not every poll."""
         coord, client = self._poll_only_coord()
         client.get_subscribe_status.side_effect = [error, {}]
+        half = int(_coord_module.SUBSCRIBE_KEEPALIVE_INTERVAL.total_seconds()) // 2
 
+        result = await _run(coord)
+        coord._time_source.advance(half - 1)
         await _run(coord)
-        await _run(coord)
+        assert client.get_subscribe_status.await_count == 1
 
+        coord._time_source.advance(1)
+        await _run(coord)
         assert client.get_subscribe_status.await_count == 2
-        assert coord._subscribed_at
+        assert result["sensors"]
 
 
 class TestFetchStatusByMidDeviceListShape:
