@@ -45,8 +45,8 @@ from .repairs import (
 _LOGGER = logging.getLogger(__name__)
 
 STALE_VALVE_POLL_GUARD = timedelta(minutes=5)
-# Close to push's own renewal cadence. With the 120s poll the longest gap is
-# about 12 minutes even after a failed call, inside the shortest measured
+# Close to push's own renewal cadence. With the 120s poll, one failed call
+# stretches the gap to about 12 minutes, inside the shortest measured
 # subscription lifetime of 16 minutes.
 SUBSCRIBE_KEEPALIVE_INTERVAL = timedelta(minutes=8)
 
