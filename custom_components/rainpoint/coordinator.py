@@ -45,6 +45,10 @@ from .repairs import (
 _LOGGER = logging.getLogger(__name__)
 
 STALE_VALVE_POLL_GUARD = timedelta(minutes=5)
+# Close to push's own renewal cadence. With the 120s poll, one failed call
+# stretches the gap to about 12 minutes, inside the shortest measured
+# subscription lifetime of 16 minutes.
+SUBSCRIBE_KEEPALIVE_INTERVAL = timedelta(minutes=8)
 
 
 def _error_text(err: BaseException) -> str:
@@ -932,6 +936,10 @@ class RainPointCoordinator(DataUpdateCoordinator):
         self._entry = entry
         self._hids = entry.data.get(CONF_HIDS, [])
         self._time_source = time_source
+        # Set by setup once a push client exists; push then renews the subscription itself.
+        self.push_active = False
+        # When each hub's last subscribeStatus keep-alive succeeded, by mid.
+        self._subscribed_at: dict[int, datetime] = {}
         self._notified_unknown_models: set[tuple[str | None, int | str | None]] = set()
         # Unlike the poll-counted windows below, a push writes this too: both
         # paths run through _decode_one_subdevice. Safe because it feeds no verdict.
@@ -1288,6 +1296,8 @@ class RainPointCoordinator(DataUpdateCoordinator):
             hub_connectivity: dict[int, dict] = {}
 
             if hubs:
+                if not self.push_active:
+                    await RainPointCoordinator._keep_hubs_subscribed(self, hubs)
                 status_by_mid = await RainPointCoordinator._fetch_status_by_mid(self, hubs)
 
             # The prior snapshot both _fetch_status_by_mid paths' guard
@@ -1533,6 +1543,28 @@ class RainPointCoordinator(DataUpdateCoordinator):
                     _LOGGER.debug("Raw hub record mid=%s: %s", hub.get("mid"), summarize_record(hub))
                 hubs.append(hub_copy)
         return hubs
+
+    async def _keep_hubs_subscribed(self, hubs: list[dict]) -> None:
+        """Call subscribeStatus for each hub whose last one is due, when no push client runs.
+
+        The cloud can stop updating multipleDeviceStatus for a hub with no
+        subscriber, and one call keeps it current for 16 to 32 minutes.
+        A failure is retried after half the interval.
+        """
+        now = self._time_source()
+        for hub in hubs:
+            mid = hub["mid"]
+            device_name, product_key = hub.get("deviceName"), hub.get("productKey")
+            last = self._subscribed_at.get(mid)
+            if not (device_name and product_key) or (last is not None and now - last < SUBSCRIBE_KEEPALIVE_INTERVAL):
+                continue
+            try:
+                await self._client.get_subscribe_status(device_name, product_key, mid, hub.get("hid"))
+            except Exception as err:  # an optional call must never fail the poll
+                _LOGGER.debug("subscribeStatus keep-alive failed for mid=%s: %s", mid, _error_text(err))
+                self._subscribed_at[mid] = now - SUBSCRIBE_KEEPALIVE_INTERVAL / 2
+                continue
+            self._subscribed_at[mid] = now
 
     async def _fetch_status_by_mid(self, hubs: list[dict]) -> dict[int, dict]:
         """Try multipleDeviceStatus first, fall back to per-hub get_device_status on empty

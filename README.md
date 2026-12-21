@@ -248,7 +248,7 @@ A separate case is push never starting in the first place: if push is enabled bu
 
 ### Notes on push
 
-Push is on by default; if you would rather poll, switch it off on the Configure screen. Turning it off costs you speed, not data: every reading and every hub online or offline change still arrives, just on the 120-second poll cadence instead of within about a second. If the connection ever drops while push is on, Home Assistant reconnects on its own, and the usual 120-second polling keeps your devices up to date in the meantime.
+Push is on by default; if you would rather poll, switch it off on the Configure screen. Turning it off makes updates slower. The latest reading and each hub's online or offline state still update, on the 120-second poll cadence instead of within about a second, but a reading or outage that comes and goes between polls is missed. RainPoint's cloud can stop updating a hub's readings when nothing is subscribed to it, so with push off Home Assistant subscribes to each hub about every 8 minutes, and retries 4 minutes later if a subscription fails. If the connection ever drops while push is on, Home Assistant reconnects on its own, and the usual 120-second polling keeps your devices up to date in the meantime.
 
 Turning push on doesn't change the [one-session-per-account note above](#use-a-dedicated-home-assistant-account-recommended): it's the sign-in used for setup that can bump your phone out of the app (and vice versa), whether or not push is enabled.
 

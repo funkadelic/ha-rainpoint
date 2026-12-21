@@ -2945,6 +2945,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 executor_job=hass.async_add_executor_job,
             )
             hass.data[DOMAIN][entry.entry_id]["mqtt_client"] = mqtt_client
+            coordinator.push_active = True
             # Registered immediately after construction so it fires even if a
             # later setup step raises.
             entry.async_on_unload(mqtt_client.async_disconnect)

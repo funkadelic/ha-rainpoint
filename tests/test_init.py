@@ -311,6 +311,7 @@ class TestAsyncSetupEntry:
 
         assert result is True
         assert hass.data[DOMAIN][entry.entry_id]["mqtt_client"] is mock_mqtt_client
+        assert mock_coordinator.push_active is True
         hass.async_create_background_task.assert_called_once()
         # Not awaited synchronously by setup itself.
         assert mock_mqtt_client.async_start.await_count == 0

@@ -170,6 +170,8 @@ def _make_coord(hids=None):
         _aged_out_sensor_keys=frozenset(),
         _warned_empty_enumeration=set(),
         _warned_malformed_records=set(),
+        push_active=True,
+        _subscribed_at={},
         data={},
         hass=mock_hass,
         logger=MagicMock(),
@@ -5345,6 +5347,7 @@ class TestCoordinatorConstructor:
 
         assert instance._client is client
         assert instance._entry is entry
+        assert instance.push_active is False
         assert instance._hids == [11, 22, 33]
         assert instance._notified_unknown_models == set()
         assert instance._last_valve_command_at == {}
@@ -5648,6 +5651,75 @@ class TestValveZonePollIsStale:
         now = command_time + _coord_module.STALE_VALVE_POLL_GUARD
 
         assert _coord_module._valve_zone_poll_is_stale(None, command_time, now) is False
+
+
+class TestSubscribeKeepAlive:
+    """With push off, each poll re-subscribes hubs whose last subscribe is due."""
+
+    @staticmethod
+    def _poll_only_coord():
+        coord, client = _make_coord(hids=[100])
+        coord.push_active = False
+        client.get_devices_by_hid.return_value = [_make_hub()]
+        client.get_multiple_device_status.return_value = _make_status()
+        return coord, client
+
+    @pytest.mark.asyncio
+    async def test_subscribes_on_first_poll_then_waits_for_the_interval(self):
+        """The first poll subscribes, a poll inside the interval does not, the next due one does."""
+        coord, client = self._poll_only_coord()
+        hub = _make_hub()
+
+        await _run(coord)
+        client.get_subscribe_status.assert_awaited_once_with(hub["deviceName"], hub["productKey"], hub["mid"], 100)
+
+        coord._time_source.advance(int(_coord_module.SUBSCRIBE_KEEPALIVE_INTERVAL.total_seconds()) - 1)
+        await _run(coord)
+        assert client.get_subscribe_status.await_count == 1
+
+        coord._time_source.advance(1)
+        await _run(coord)
+        assert client.get_subscribe_status.await_count == 2
+
+    @pytest.mark.asyncio
+    async def test_a_running_push_client_means_the_poll_never_subscribes(self):
+        """Push renews the subscription itself, so the poll leaves it alone."""
+        coord, client = _make_coord(hids=[100])
+        client.get_devices_by_hid.return_value = [_make_hub()]
+        client.get_multiple_device_status.return_value = _make_status()
+
+        await _run(coord)
+
+        client.get_subscribe_status.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("hub", [_wrapper_record(), {"mid": 200, "did": "d1", "subDevices": []}])
+    async def test_a_record_without_a_hub_identity_is_skipped(self, hub):
+        """The wrapper record, or any record missing deviceName or productKey, has nothing to subscribe with."""
+        coord, client = self._poll_only_coord()
+        client.get_devices_by_hid.return_value = [hub]
+
+        await _run(coord)
+
+        client.get_subscribe_status.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("error", [RainPointApiError("code 1"), aiohttp.ClientError(), TimeoutError(), ValueError()])
+    async def test_a_failed_subscribe_does_not_fail_the_poll_and_retries_after_half_the_interval(self, error):
+        """A failure never fails the poll and is retried after half the interval, not every poll."""
+        coord, client = self._poll_only_coord()
+        client.get_subscribe_status.side_effect = [error, {}]
+        half = int(_coord_module.SUBSCRIBE_KEEPALIVE_INTERVAL.total_seconds()) // 2
+
+        result = await _run(coord)
+        coord._time_source.advance(half - 1)
+        await _run(coord)
+        assert client.get_subscribe_status.await_count == 1
+
+        coord._time_source.advance(1)
+        await _run(coord)
+        assert client.get_subscribe_status.await_count == 2
+        assert result["sensors"]
 
 
 class TestFetchStatusByMidDeviceListShape:
