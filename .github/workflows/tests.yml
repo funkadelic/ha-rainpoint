@@ -64,6 +64,13 @@ jobs:
         run: |
           pytest -p pytest_homeassistant --cov-report=xml --junitxml=junit.xml -o junit_family=legacy --tb=short
 
+      - name: Upload coverage for Sonar
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage
+          path: coverage.xml
+          if-no-files-found: error
+
       - name: Upload coverage to Codecov
         if: >-
           !contains(github.event.pull_request.labels.*.name, 'autorelease: pending')
@@ -120,10 +127,30 @@ jobs:
           message: ${{ steps.test-count.outputs.count }}
           color: blue
 
-      # A scan costs ~50s, of which only ~16s is analysis; the rest is scanner
-      # provisioning and server round trips. Skip it entirely when the pull
-      # request touches nothing Sonar reads. Pushes to main always analyze so
-      # the new-code baseline stays current.
+      # Last, so a type error never skips the badge; still runs when pytest fails.
+      # A failure here does skip the sonar job, which needs this one.
+      - name: Type-check with mypy
+        if: ${{ !cancelled() }}
+        run: mypy
+
+  sonar:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # id-token lets the Sonar auth step trade the job's OIDC token for a
+    # short-lived analysis token, so no Sonar secret is stored.
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      # A scan costs ~50s, of which only ~16s is analysis. Skip it when the pull
+      # request touches nothing Sonar reads, or for forks and Dependabot.
+      # Pushes to main always analyze so the new-code baseline stays current.
       - name: Check whether Sonar analysis is needed
         id: sonar
         if: >-
@@ -154,20 +181,25 @@ jobs:
             echo "run=false" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Download coverage
+        if: steps.sonar.outputs.run == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: coverage
+
+      # Exports SONAR_TOKEN for the scan; org and project key come from
+      # sonar-project.properties.
+      - name: SonarQube auth
+        if: steps.sonar.outputs.run == 'true'
+        uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2
+
       - name: SonarQube Scan
         if: steps.sonar.outputs.run == 'true'
         uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-
-      # Last, so a type error never skips the badge or Sonar; still runs when pytest fails.
-      - name: Type-check with mypy
-        if: ${{ !cancelled() }}
-        run: mypy
 
   # The floor declared in hacs.json: Home Assistant 2026.2.0, which runs Python
-  # 3.13. Runs the suite only. Coverage, the badge and Sonar all belong to the
-  # job above, so they report once rather than racing each other.
+  # 3.13. Runs the suite only. Coverage and the badge belong to the job
+  # above, so they report once rather than racing each other.
   test-min:
     runs-on: ubuntu-latest
 
