@@ -603,7 +603,10 @@ def _register_hub_devices(hass: HomeAssistant, entry: ConfigEntry, coordinator) 
     for hub in _read_current_hubs(coordinator) or []:
         try:
             if is_hub_record(hub):
-                dr.async_get(hass).async_get_or_create(config_entry_id=entry.entry_id, **build_hub_device_info(hub))
+                info = build_hub_device_info(hub)
+                # DeviceInfo became a dataclass whose dict-style unpacking is deprecated; older releases return a dict.
+                fields = info.as_dict() if hasattr(info, "as_dict") else info
+                dr.async_get(hass).async_get_or_create(config_entry_id=entry.entry_id, **fields)
         except Exception as exc:
             # Type only: the hub's device info carries its MAC, which an error message could echo.
             _LOGGER.warning(

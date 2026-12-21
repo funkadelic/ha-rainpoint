@@ -5,7 +5,7 @@ import contextlib
 import inspect
 from types import SimpleNamespace
 from typing import ClassVar
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import ANY, AsyncMock, MagicMock, patch
 
 import pytest
 from aiorainpoint import models
@@ -38,6 +38,7 @@ from custom_components.rainpoint.const import (
 )
 from custom_components.rainpoint.coordinator import SILENT_DATA_TYPE
 from custom_components.rainpoint.repairs import push_hub_identity_issue_id
+from tests import conftest as _conftest
 from tests.helpers import VALVE_ZONES_TLV_PAYLOAD, make_silent_wrapper_hub_record
 
 
@@ -4699,6 +4700,26 @@ class TestRegisterHubDevices:
 
         rows = dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
         assert [row.identifiers for row in rows] == [{(DOMAIN, "hub_100_200")}]
+
+    @pytest.mark.skipif(not hasattr(_conftest._real_device_info, "as_dict"), reason="DeviceInfo is a TypedDict here")
+    def test_a_dataclass_device_info_is_passed_without_the_deprecated_mapping_layer(self):
+        """The registry gets the set fields as a plain dict, so the hub row survives the 2027.12 removal."""
+        import homeassistant.helpers.device_registry as real_dr
+
+        info = _conftest._real_device_info(identifiers={(DOMAIN, "hub_100_200")}, name="Hub")
+        registry = MagicMock()
+        hub = {"did": "d", "productKey": "pk", "model": "m", "hid": 100, "mid": 200}
+
+        with (
+            patch("custom_components.rainpoint.build_hub_device_info", return_value=info),
+            patch("custom_components.rainpoint.dr.async_get", return_value=registry),
+            patch.object(real_dr, "_report_deprecated_mapping_use", side_effect=AssertionError),
+        ):
+            _register_hub_devices(MagicMock(), _make_entry(), SimpleNamespace(data={"hubs": [hub]}))
+
+        registry.async_get_or_create.assert_called_once_with(
+            config_entry_id=ANY, identifiers={(DOMAIN, "hub_100_200")}, name="Hub"
+        )
 
     def test_one_failing_hub_neither_raises_nor_skips_the_rest(self, caplog):
         """A registry error is logged and the next hub is still registered."""
