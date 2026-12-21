@@ -4,6 +4,22 @@ All notable changes to the RainPoint Cloud integration will be documented in thi
 
 ## [1.30.1](https://github.com/funkadelic/ha-rainpoint/compare/v1.30.0...v1.30.1) (2026-12-21)
 
+### What's new
+
+**Readings keep updating without push**
+
+If you do not use the real-time push updates (on by default, also known as MQTT), sensor readings could freeze for hours while the RainPoint app's charts kept recording them. The RainPoint cloud can stop refreshing a hub's readings when no app or integration is listening for them. The integration now sends the cloud a keep-alive request for each hub about every 8 minutes, so the regular 2-minute polling keeps getting current readings. There is nothing to set up.
+
+**Hub setup warning fixed**
+
+Setting up a hub no longer logs a deprecation warning on recent Home Assistant versions. The code behind that warning would have stopped working in Home Assistant 2027.12.
+
+### Thanks
+
+Thanks to **@scampos1968** for tracking down the frozen readings and measuring how long each request keeps them current.
+
+As always, if your device is missing support, please [submit a ticket](https://github.com/funkadelic/ha-rainpoint/issues/new?template=new_device.yml) so that it can be added.
+
 
 ### Fixed
 
