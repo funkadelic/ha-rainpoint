@@ -2,6 +2,41 @@
 
 All notable changes to the RainPoint Cloud integration will be documented in this file.
 
+## [1.30.1](https://github.com/funkadelic/ha-rainpoint/compare/v1.30.0...v1.30.1) (2026-12-21)
+
+### What's new
+
+**Readings keep updating without push**
+
+If you do not use the real-time push updates (on by default, also known as MQTT), sensor readings could freeze for hours while the RainPoint app's charts kept recording them. The RainPoint cloud can stop refreshing a hub's readings when no app or integration is listening for them. The integration now sends the cloud a keep-alive request for each hub about every 8 minutes, so the regular 2-minute polling keeps getting current readings. There is nothing to set up.
+
+**Hub setup warning fixed**
+
+Setting up a hub no longer logs a deprecation warning on recent Home Assistant versions. The code behind that warning would have stopped working in Home Assistant 2027.12.
+
+### Thanks
+
+Thanks to **@scampos1968** for tracking down the frozen readings and measuring how long each request keeps them current.
+
+As always, if your device is missing support, please [submit a ticket](https://github.com/funkadelic/ha-rainpoint/issues/new?template=new_device.yml) so that it can be added.
+
+
+### Fixed
+
+* **deps:** bump aiorainpoint to 1.1.1 ([#387](https://github.com/funkadelic/ha-rainpoint/issues/387)) ([fc8cdc6](https://github.com/funkadelic/ha-rainpoint/commit/fc8cdc625c4d1cbe6ecb8b7eb7318dad55a69e77))
+* keep sensor readings updating when push is off ([#384](https://github.com/funkadelic/ha-rainpoint/issues/384)) ([a9edb49](https://github.com/funkadelic/ha-rainpoint/commit/a9edb49e947b440eac36d58cfe50ab283850d245))
+* register hub devices without unpacking DeviceInfo ([#386](https://github.com/funkadelic/ha-rainpoint/issues/386)) ([01f2fc9](https://github.com/funkadelic/ha-rainpoint/commit/01f2fc9d8cbe6155bba5a15450d370684ed08d85))
+
+
+### Other Changes
+
+* add a security policy ([#383](https://github.com/funkadelic/ha-rainpoint/issues/383)) ([56bb5a7](https://github.com/funkadelic/ha-rainpoint/commit/56bb5a70a590cca23200acf7709f1cfff94bc912))
+* auto-merge Dependabot patch updates ([#379](https://github.com/funkadelic/ha-rainpoint/issues/379)) ([3539a21](https://github.com/funkadelic/ha-rainpoint/commit/3539a21f407af3eeae259e206fc16c5f4a4d91e1))
+* bump googleapis/release-please-action ([#381](https://github.com/funkadelic/ha-rainpoint/issues/381)) ([20d63f2](https://github.com/funkadelic/ha-rainpoint/commit/20d63f2bed977399e17a891a5fe3e06517ad66b4))
+* bump pytest-homeassistant ([#382](https://github.com/funkadelic/ha-rainpoint/issues/382)) ([e2be108](https://github.com/funkadelic/ha-rainpoint/commit/e2be108669585e52e64d71836807a30c73457f25))
+* clarify the keep-alive used when push is off ([#388](https://github.com/funkadelic/ha-rainpoint/issues/388)) ([164fc34](https://github.com/funkadelic/ha-rainpoint/commit/164fc34146cb1156d9abc062ed2d2ad1ee55aebf))
+* pin the bluetooth test packages to Home Assistant's versions ([#385](https://github.com/funkadelic/ha-rainpoint/issues/385)) ([db3c78e](https://github.com/funkadelic/ha-rainpoint/commit/db3c78ee003a4462f8a9c8c46cca33f7ca61712c))
+
 ## [1.30.0](https://github.com/funkadelic/ha-rainpoint/compare/v1.29.0...v1.30.0) (2026-12-10)
 
 ### What's new
