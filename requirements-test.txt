@@ -9,7 +9,7 @@
 # 3.14.2 or newer.
 # The bluetooth extra pins habluetooth to Home Assistant's version. Unpinned,
 # pip took habluetooth 10, which dropped a function the test plugin patches.
-pytest-homeassistant[bluetooth]==2026.12.2
+pytest-homeassistant[bluetooth]==2026.12.3
 pytest-cov>=7.0.0
 # Exact pin: a new mypy minor can add errors, so let Dependabot surface that.
 mypy==2.4.1
