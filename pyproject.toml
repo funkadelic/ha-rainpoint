@@ -15,6 +15,9 @@ addopts = [
     "--cov-branch",
     "--cov-report=term-missing",
     "--cov-report=html",
+    # The harness aliases httpx before respx loads, so respx must stay off.
+    "-p",
+    "no:respx",
 ]
 
 # Declared here rather than in requirements-test.txt so CI, which installs that
