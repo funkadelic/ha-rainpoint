@@ -441,10 +441,14 @@ def _create_hub_entities(coordinator, hubs_cfg):
     for hub_info in hubs_dict.values():
         if not is_hub_record(hub_info):
             continue
-        entities.append(RainPointHubDeviceIDSensor(coordinator, hub_info))
-        entities.append(RainPointHubFirmwareSensor(coordinator, hub_info))
-        entities.append(RainPointHubMACSensor(coordinator, hub_info))
-        entities.append(RainPointHubRSSISensor(coordinator, hub_info))
+        entities.extend(
+            (
+                RainPointHubDeviceIDSensor(coordinator, hub_info),
+                RainPointHubFirmwareSensor(coordinator, hub_info),
+                RainPointHubMACSensor(coordinator, hub_info),
+                RainPointHubRSSISensor(coordinator, hub_info),
+            )
+        )
     return entities
 
 
