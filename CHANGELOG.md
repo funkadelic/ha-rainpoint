@@ -2,6 +2,27 @@
 
 All notable changes to the RainPoint Cloud integration will be documented in this file.
 
+## [1.30.2](https://github.com/funkadelic/ha-rainpoint/compare/v1.30.1...v1.30.2) (2026-12-29)
+
+
+### Changed
+
+* build hub sensors with a single extend ([#391](https://github.com/funkadelic/ha-rainpoint/issues/391)) ([2abe0b2](https://github.com/funkadelic/ha-rainpoint/commit/2abe0b2f424b9bcf64c941a82d03b4e3b3ccc71b))
+
+
+### Other Changes
+
+* bump actions/create-github-app-token from 3.4.0 to 3.5.0 ([#400](https://github.com/funkadelic/ha-rainpoint/issues/400)) ([c24bd8f](https://github.com/funkadelic/ha-rainpoint/commit/c24bd8fe02da6ea722d4bbe4818558b5682e2147))
+* bump codecov/codecov-action from 7.1.1 to 7.2.0 ([#399](https://github.com/funkadelic/ha-rainpoint/issues/399)) ([a8a97b7](https://github.com/funkadelic/ha-rainpoint/commit/a8a97b74830e5dc19e7418dd8b0e4cdd3dcde1a2))
+* bump googleapis/release-please-action ([#393](https://github.com/funkadelic/ha-rainpoint/issues/393)) ([b04b049](https://github.com/funkadelic/ha-rainpoint/commit/b04b0495959ff07fdb90aa619d5a8407cdf475b0))
+* bump googleapis/release-please-action ([#398](https://github.com/funkadelic/ha-rainpoint/issues/398)) ([fed79e0](https://github.com/funkadelic/ha-rainpoint/commit/fed79e019966af0067d7cd8b2c6db309edc6a7d0))
+* bump mypy from 2.4.1 to 2.5.0 in the pip group across 1 directory ([#394](https://github.com/funkadelic/ha-rainpoint/issues/394)) ([ad53dec](https://github.com/funkadelic/ha-rainpoint/commit/ad53decb1c1fa29e39f0dbc03864abc536ff7f35))
+* bump pytest-homeassistant ([#392](https://github.com/funkadelic/ha-rainpoint/issues/392)) ([4fe0468](https://github.com/funkadelic/ha-rainpoint/commit/4fe046856af0c5aae817f9a090066eabf43550d5))
+* bump pytest-homeassistant ([#397](https://github.com/funkadelic/ha-rainpoint/issues/397)) ([143ee35](https://github.com/funkadelic/ha-rainpoint/commit/143ee35ee4463496f1b0c412bad7347f40e434d8))
+* bump SonarSource/sonarqube-scan-action from 8.5.1 to 9.0.0 ([#395](https://github.com/funkadelic/ha-rainpoint/issues/395)) ([05a8515](https://github.com/funkadelic/ha-rainpoint/commit/05a851513dbb124e8dc175e1631b73cd6c74feff))
+* run the Sonar scan in its own job without a stored token ([#389](https://github.com/funkadelic/ha-rainpoint/issues/389)) ([9f32b79](https://github.com/funkadelic/ha-rainpoint/commit/9f32b7940dcdec14aa3ecf775f311288632e5b1b))
+* turn off respx so plain pytest runs ([#396](https://github.com/funkadelic/ha-rainpoint/issues/396)) ([19f7277](https://github.com/funkadelic/ha-rainpoint/commit/19f7277728f9a1eb74498555fc7ce89167dc27fe))
+
 ## [1.30.1](https://github.com/funkadelic/ha-rainpoint/compare/v1.30.0...v1.30.1) (2026-12-21)
 
 ### What's new
